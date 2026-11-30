@@ -164,6 +164,12 @@ export const superAdminApi = {
     };
   },
 
+  // ── Systemfehler (unbehandelte API-Fehler seit dem letzten App-Start) ──
+  async getSystemErrors() {
+    const { data } = await api.get('/superadmin/system/errors');
+    return data as SystemErrorsResponse;
+  },
+
   // ── Email Logs ───────────────────────────────────────────────
   async getEmailLogs(params?: { tenantId?: string; status?: string; emailType?: string; page?: number; pageSize?: number }) {
     const { data } = await api.get('/superadmin/email-logs', { params });
@@ -670,4 +676,20 @@ export interface PriceCalculatorInfo {
   url: string | null;
   plan: string;
   availableForPlan: boolean;
+}
+
+export interface SystemErrorEntry {
+  occurredAt: string;
+  method: string;
+  path: string;
+  exceptionType: string;
+  message: string;
+  traceId: string;
+  tenantId: string | null;
+}
+
+export interface SystemErrorsResponse {
+  since: string;
+  recent: SystemErrorEntry[];
+  signatures: { signature: string; count: number; lastOccurredAt: string }[];
 }

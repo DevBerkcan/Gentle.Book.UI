@@ -40,6 +40,7 @@ import { adminApi } from "@/lib/api/admin";
 import { CustomerLoyaltyPanel } from "@/components/admin/customers/CustomerLoyaltyPanel";
 import { CustomerPackagesPanel } from "@/components/admin/customers/CustomerPackagesPanel";
 import { CustomerPassPanel } from "@/components/admin/customers/CustomerPassPanel";
+import { DuplicateCustomersPanel } from "@/components/admin/customers/DuplicateCustomersPanel";
 import { CustomerLoyaltyCardModal } from "@/components/admin/customers/CustomerLoyaltyCardModal";
 import { useConfirm } from "@/components/ConfirmDialog";
 import moment from "moment";
@@ -425,6 +426,8 @@ export default function CustomersPage() {
             {t.admin.customersPage.newCustomer}
           </Button>
         </div>
+
+        {!isEmployee && <DuplicateCustomersPanel onMerged={loadCustomers} />}
 
         {/* Search Bar */}
         <Card className="mb-6 border border-[#ECEBF2]/30 shadow-lg">
