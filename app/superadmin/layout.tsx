@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { superAdminApi } from '@/lib/api/superadmin';
 import { getSuperAdminToken, getSuperAdminUser, removeSuperAdminToken, removeSuperAdminUser } from '@/lib/auth/storage';
 import { GentleBookMark } from '@/components/admin/GentleBookLogo';
@@ -86,6 +86,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
     { href: '/superadmin/email-logs', label: 'E-Mail Logs',     icon: Mail },
     { href: '/superadmin/activity',   label: 'Aktivitäten',     icon: Activity },
     { href: '/superadmin/audit-log',  label: 'Audit-Log',       icon: ScrollText },
+    { href: '/superadmin/system-errors', label: 'Systemfehler', icon: Bug },
     { href: '/superadmin/legal-documents', label: 'Rechtstexte', icon: Scale },
     { href: '/superadmin/data-requests', label: 'Datenanfragen', icon: ShieldAlert, badge: pendingDataRequests },
   ];
@@ -210,6 +211,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/superadmin/email-logs': 'E-Mail Logs',
   '/superadmin/activity': 'Aktivitäten',
   '/superadmin/audit-log': 'Audit-Log',
+  '/superadmin/system-errors': 'Systemfehler',
   '/superadmin/legal-documents': 'Rechtstexte',
   '/superadmin/data-requests': 'Datenanfragen',
 };

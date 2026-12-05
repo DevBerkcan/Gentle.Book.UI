@@ -27,12 +27,14 @@ interface PromptDialogProps {
   cancelLabel?: string;
   /** NextUI Input's own type prop — "number" shows a numeric keypad and strips non-numeric input. */
   inputType?: "text" | "number";
+  /** Lets the user confirm an empty field (resolves to ""), e.g. "leer = Standardpreis". */
+  allowEmpty?: boolean;
 }
 
 function PromptDialog({
   isOpen, onClose, onSubmit,
   title, message, label, placeholder, defaultValue = "",
-  confirmLabel, cancelLabel, inputType = "text",
+  confirmLabel, cancelLabel, inputType = "text", allowEmpty = false,
 }: PromptDialogProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(defaultValue);
@@ -45,7 +47,7 @@ function PromptDialog({
     if (isOpen) setValue(defaultValue);
   }
 
-  const submit = () => { if (value.trim()) onSubmit(value.trim()); };
+  const submit = () => { if (value.trim() || allowEmpty) onSubmit(value.trim()); };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="sm" placement="center" classNames={MODAL_CLASS}>
@@ -90,7 +92,7 @@ function PromptDialog({
               <Button
                 className="bg-gradient-to-r from-[#6355E4] to-[#17A398] text-white font-semibold shadow-lg shadow-[#6355E4]/20"
                 onPress={submit}
-                isDisabled={!value.trim()}
+                isDisabled={!value.trim() && !allowEmpty}
               >
                 {confirmLabel ?? t.confirm}
               </Button>
@@ -113,6 +115,7 @@ interface UsePromptOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   inputType?: "text" | "number";
+  allowEmpty?: boolean;
 }
 
 export function usePrompt() {
@@ -136,6 +139,7 @@ export function usePrompt() {
       placeholder={opts.placeholder} defaultValue={opts.defaultValue}
       confirmLabel={opts.confirmLabel} cancelLabel={opts.cancelLabel}
       inputType={opts.inputType}
+      allowEmpty={opts.allowEmpty}
     />
   );
 

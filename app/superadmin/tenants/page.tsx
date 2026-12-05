@@ -295,24 +295,32 @@ export default function TenantsPage() {
   }
 
   async function handleChangePlan(t: TenantListItem, plan: string) {
-    // Agency has no fixed price ("Preis auf Anfrage") — ask for the individually negotiated
-    // monthly price before switching a tenant onto it.
+    // Agency has no fixed price ("Preis auf Anfrage") — a monthly price is required.
+    // Starter/Professional: optional individual price (empty = list price, 0 = free).
     let negotiatedMonthlyPrice: number | undefined;
-    if (plan === 'Agency') {
+    if (plan !== 'Trial') {
+      const isAgency = plan === 'Agency';
       const raw = await prompt({
         title: 'Individueller Monatspreis',
-        message: `Agency-Preis für "${t.name}" festlegen.`,
+        message: isAgency
+          ? `Agency-Preis für "${t.name}" festlegen. 0 = kostenlos (z. B. Freunde & Familie).`
+          : `Optionaler Sonderpreis für "${t.name}" (${plan}). Leer lassen = Standardpreis, 0 = kostenlos (z. B. Freunde & Familie).`,
         label: 'Monatspreis',
-        placeholder: '99.00',
+        placeholder: isAgency ? '99.00' : 'Standardpreis',
         inputType: 'number',
+        allowEmpty: !isAgency,
       });
       if (raw === null) return;
-      const parsed = Number(raw.replace(',', '.'));
-      if (Number.isNaN(parsed) || parsed <= 0) {
-        alert('Bitte einen gültigen Preis eingeben.');
-        return;
+      if (raw.trim() === '') {
+        if (isAgency) return;
+      } else {
+        const parsed = Number(raw.replace(',', '.'));
+        if (Number.isNaN(parsed) || parsed < 0) {
+          alert('Bitte einen gültigen Preis eingeben.');
+          return;
+        }
+        negotiatedMonthlyPrice = parsed;
       }
-      negotiatedMonthlyPrice = parsed;
     }
     setChangingPlan(t.id);
     try {

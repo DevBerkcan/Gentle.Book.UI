@@ -319,7 +319,20 @@ function RefillStats() {
   const s = t.admin.waitlistPage;
   const [stats, setStats] = useState<WaitlistStats | null>(null);
   useEffect(() => { getWaitlistStats().then(setStats).catch(() => setStats(null)); }, []);
-  if (!stats || stats.total.offered === 0) return null;
+  if (!stats) return null;
+  if (stats.total.offered === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-dashed border-[#D1D5DB] px-5 py-4" data-testid="waitlist-refill-empty">
+        <h2 className="text-sm font-bold text-[#111318]">{s.refillEmptyTitle}</h2>
+        <p className="mt-1 text-[12px] leading-relaxed text-gb-textMuted">{s.refillEmptyBody}</p>
+        {stats.waitingNow > 0 && (
+          <p className="mt-2 text-[12px] font-medium text-[#6355E4]">
+            {fillTemplate(s.refillEmptyWaitingTemplate, { count: stats.waitingNow })}
+          </p>
+        )}
+      </div>
+    );
+  }
   const w = stats.last30Days;
   const rate = w.offered > 0 ? Math.round((w.refilled / w.offered) * 100) : 0;
   const tiles = [

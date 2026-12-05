@@ -214,3 +214,31 @@
     padding: 0.45rem 0.5rem;
   }
 }
+
+/* Klaro cookie notice on phones: compact bottom bar instead of a ~250px block that covered the
+   primary action on the Studio-Pass ("Freundin einladen") and booking pages. */
+@media (max-width: 640px) {
+  .klaro .cookie-notice:not(.cookie-modal-notice) {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    border-radius: 12px !important;
+  }
+  .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body {
+    padding: 10px 12px !important;
+  }
+  .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body p {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    margin: 0 0 6px !important;
+  }
+  .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-ok {
+    margin-top: 4px !important;
+  }
+  .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-ok .cm-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+}

@@ -25,6 +25,7 @@ const pages: Array<{ path: string; heading: string | RegExp }> = [
   { path: 'requests', heading: 'Abo-Anfragen' },
   { path: 'invoices', heading: 'Rechnungen' },
   { path: 'activity', heading: 'Plattform-Aktivitäten' },
+  { path: 'system-errors', heading: 'Systemfehler' },
 ];
 
 test.describe('SuperAdmin functional pages', () => {
