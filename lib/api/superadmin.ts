@@ -58,6 +58,14 @@ export interface UpdateTenantSettingsPayload {
   maxAdvanceBookingDays?: number;
 }
 
+export interface TenantNisvStatus {
+  available: boolean;
+  unavailableReason: string | null;
+  switchedOn: boolean;
+  enabled: boolean;
+  enabledAt: string | null;
+}
+
 export const superAdminApi = {
   // ── Tenants ──────────────────────────────────────────────────
   async getTenants(page = 1, pageSize = 20) {
@@ -136,6 +144,17 @@ export const superAdminApi = {
       negotiatedAnnualPrice: options?.negotiatedAnnualPrice,
     });
     return data as { plan: string; status: string; displayName: string; maxEmployees: number; maxServices: number };
+  },
+
+  // ── NiSV-Modul (Beauty, Pro/Agency/Trial) ──
+  async getTenantNisv(tenantId: string) {
+    const { data } = await api.get(`/superadmin/tenants/${tenantId}/nisv`);
+    return data as TenantNisvStatus;
+  },
+
+  async setTenantNisv(tenantId: string, enabled: boolean) {
+    const { data } = await api.put(`/superadmin/tenants/${tenantId}/nisv`, { enabled });
+    return data as TenantNisvStatus;
   },
 
   async resendWelcomeEmail(tenantId: string) {

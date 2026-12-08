@@ -40,6 +40,7 @@ import { adminApi } from "@/lib/api/admin";
 import { CustomerLoyaltyPanel } from "@/components/admin/customers/CustomerLoyaltyPanel";
 import { CustomerPackagesPanel } from "@/components/admin/customers/CustomerPackagesPanel";
 import { CustomerPassPanel } from "@/components/admin/customers/CustomerPassPanel";
+import { CustomerNisvPanel } from "@/components/admin/customers/CustomerNisvPanel";
 import { DuplicateCustomersPanel } from "@/components/admin/customers/DuplicateCustomersPanel";
 import { CustomerLoyaltyCardModal } from "@/components/admin/customers/CustomerLoyaltyCardModal";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -854,6 +855,9 @@ export default function CustomersPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* NiSV-Dokumentation (Beauty, Pro/Agency) */}
+                    <CustomerNisvPanel customerId={selectedCustomer.id} customerName={`${selectedCustomer.firstName} ${selectedCustomer.lastName}`} />
 
                     {/* Behandlungspakete (Pro/Agency) */}
                     <CustomerPackagesPanel customerId={selectedCustomer.id} />
