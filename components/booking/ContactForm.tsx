@@ -30,6 +30,11 @@ interface ContactFormProps {
   // every customer, for every studio, to GentleBook's own privacy text regardless of which salon
   // they were actually booking with and consenting to share data with).
   tenantPrivacyUrl?: string | null;
+  // Optional, unticked by default: reminder emails ("Zeit für Ihren nächsten Termin"). Only
+  // starts a double opt-in — the customer confirms via a link in a separate email.
+  marketingConsent?: boolean;
+  onMarketingConsentChange?: (accepted: boolean) => void;
+  studioName?: string | null;
 }
 
 function lighten(hex: string, amount = 0.85) {
@@ -59,6 +64,9 @@ export function ContactForm({
   primaryColor = "#6355E4",
   tenantAddress,
   tenantPrivacyUrl,
+  marketingConsent = false,
+  onMarketingConsentChange,
+  studioName,
 }: ContactFormProps) {
   const { t, lang } = useTranslation();
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -320,6 +328,22 @@ export function ContactForm({
               <p className="text-xs text-red-500 px-1">{t.booking.acceptPrivacy}</p>
             )}
           </div>
+
+          {onMarketingConsentChange && (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                isSelected={marketingConsent}
+                onValueChange={onMarketingConsentChange}
+                classNames={{ icon: "text-white" }}
+                style={{ "--nextui-colors-primary": primaryColor } as any}
+              />
+              <span className="text-sm text-[#6B6B6B] mt-0.5">
+                {lang === "en"
+                  ? `Optional: ${studioName || "The studio"} may remind me by email when my next appointment is due. You will receive a confirmation link; you can unsubscribe at any time.`
+                  : `Optional: ${studioName || "Das Studio"} darf mich per E-Mail erinnern, wenn mein nächster Termin fällig ist. Sie erhalten dazu einen Bestätigungslink; Abmeldung jederzeit möglich.`}
+              </span>
+            </div>
+          )}
 
         </div>
       </div>

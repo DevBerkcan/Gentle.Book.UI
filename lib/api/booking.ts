@@ -100,6 +100,8 @@ export interface CreateBookingRequest {
   packageToken?: string;
   /** "Freunde machen Freude" — referrer's public code from ?ref= (validated server-side). */
   referralCode?: string;
+  /** Optional reminder-email consent — starts a double opt-in, never revokes. */
+  marketingConsent?: boolean;
 }
 
 export interface BookingResponse {

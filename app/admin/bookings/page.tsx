@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { CustomerHistoryChip } from "@/components/admin/customers/CustomerHistoryChip";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card, CardBody } from "@nextui-org/card";
@@ -644,7 +645,7 @@ export default function AdminBookingsPage() {
       <div className="flex justify-between items-start mb-3">
         <div>
           <div className="font-mono text-xs font-semibold text-gb-textSecondary">{booking.bookingNumber}</div>
-          <div className="font-semibold text-[#1E1E1E] mt-0.5">{booking.customerName}</div>
+          <div className="font-semibold text-[#1E1E1E] mt-0.5 flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} /></div>
           {booking.bookingContactName && (
             <div className="text-xs text-gb-textSecondary italic">
               {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}
@@ -1169,7 +1170,7 @@ export default function AdminBookingsPage() {
                             <div className="text-xs text-gb-textSecondary">{booking.startTime} – {booking.endTime}</div>
                           </td>
                           <td className="px-5 py-4">
-                            <div className="font-semibold text-[#1E1E1E] text-sm">{booking.customerName}</div>
+                            <div className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} /></div>
                             {booking.bookingContactName && (
                               <div className="text-xs text-gb-textSecondary italic">
                                 {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}

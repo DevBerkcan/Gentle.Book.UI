@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, BookOpen, Ban, LogOut,
   Users, Scissors, Settings, CreditCard, Link2,
   BarChart3, Menu, X, ChevronRight, ChevronLeft, MessageSquare, Inbox, ClipboardList, Bot, KeyRound, Star, FileText as IntakeIcon, Ticket,
-  Calculator, ExternalLink, ShieldCheck,
+  Calculator, ExternalLink, BellRing, ShieldCheck,
 } from "lucide-react";
 import { GentleBookMark } from "@/components/admin/GentleBookLogo";
 import { NotificationBell } from "@/components/admin/NotificationBell";
@@ -152,6 +152,7 @@ export function AdminNav() {
         { href: "/admin/bookings",     label: t.admin.bookings,  icon: BookOpen },
         { href: "/admin/waitlist",     label: t.admin.waitlist,  icon: ClipboardList },
         { href: "/admin/customers",    label: t.admin.customers, icon: Users },
+        { href: "/admin/reminders",    label: "Kunden erinnern", icon: BellRing },
       ],
     },
     {

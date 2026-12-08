@@ -10,6 +10,11 @@ export interface CustomerListItem {
   lastVisit: string | null;
   createdAt: string;
   loyaltyPoints: number;
+  /** 0 = noch nie da gewesen */
+  completedVisits?: number;
+  marketingConsent?: 'Confirmed' | 'Pending' | 'OptedOut' | 'None';
+  recallStatus?: 'NoVisit' | 'Upcoming' | 'NotYet' | 'Due' | 'Reminded' | null;
+  recallDueOn?: string | null;
 }
 
 export interface CustomerDetail {
