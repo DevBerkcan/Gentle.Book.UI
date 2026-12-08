@@ -75,7 +75,7 @@ export default function TenantDetailPage() {
   const { prompt, dialog: promptDialog } = usePrompt();
 
   // New user form
-  const [newUser, setNewUser] = useState({ email: '', password: '', firstName: '', lastName: '' });
+  const [newUser, setNewUser] = useState({ email: '', firstName: '', lastName: '' });
   const [creatingUser, setCreatingUser] = useState(false);
   const [userCreated, setUserCreated] = useState(false);
   const [userError, setUserError] = useState('');
@@ -314,13 +314,13 @@ export default function TenantDetailPage() {
   };
 
   const handleCreateUser = async () => {
-    if (!newUser.email || !newUser.password) return;
+    if (!newUser.email) return;
     setCreatingUser(true);
     setUserError('');
     try {
       await superAdminApi.createUser(id, newUser);
       setUserCreated(true);
-      setNewUser({ email: '', password: '', firstName: '', lastName: '' });
+      setNewUser({ email: '', firstName: '', lastName: '' });
       // Refresh to show new user
       const data = await superAdminApi.getTenant(id);
       setTenant(data);
@@ -869,17 +869,16 @@ export default function TenantDetailPage() {
                   onChange={(e) => setNewUser((p) => ({ ...p, email: e.target.value }))}
                   className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none" />
               </div>
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Passwort</label>
-                <input type="password" value={newUser.password}
-                  onChange={(e) => setNewUser((p) => ({ ...p, password: e.target.value }))}
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none" />
-              </div>
             </div>
+            {/* No password field on purpose: the backend never accepts a SuperAdmin-chosen
+                password — the new user sets their own via the emailed link. */}
+            <p className="text-sm text-gray-500">
+              Der User erhält eine E-Mail mit einem Link, über den er sein Passwort selbst festlegt (72 Stunden gültig). Erst danach ist die Anmeldung möglich.
+            </p>
             {userError && <p className="text-sm text-red-600">{userError}</p>}
             <button
               onClick={handleCreateUser}
-              disabled={creatingUser || !newUser.email || !newUser.password}
+              disabled={creatingUser || !newUser.email}
               className="flex items-center gap-2 bg-[#6355E4] text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#5646D6] disabled:opacity-50"
             >
               <Users size={15} />

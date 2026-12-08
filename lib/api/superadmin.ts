@@ -107,7 +107,7 @@ export const superAdminApi = {
 
   // ── Users ────────────────────────────────────────────────────
   async createUser(tenantId: string, payload: {
-    email: string; password: string; firstName: string; lastName: string;
+    email: string; firstName: string; lastName: string;
   }) {
     const { data } = await api.post(`/superadmin/tenants/${tenantId}/users`, payload);
     return data;
