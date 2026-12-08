@@ -137,6 +137,8 @@ export default function RemindersPage() {
         </button>
       </div>
 
+      <AutoSendCard />
+
       {showSettings && <SettingsCard onSaved={load} />}
 
       {data && (
@@ -349,6 +351,69 @@ function SettingsCard({ onSaved }: { onSaved: () => void }) {
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+function AutoSendCard() {
+  const { confirm, dialog } = useConfirm();
+  const [settings, setSettings] = useState<RecallSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    customerCareApi.getSettings().then(setSettings).catch(() => {});
+  }, []);
+
+  if (!settings) return null;
+
+  async function toggle() {
+    if (!settings) return;
+    const next = !settings.autoSend;
+    if (next) {
+      const ok = await confirm({
+        title: "Erinnerungen automatisch senden?",
+        message: `Jeden Morgen bekommen alle Kunden eine Erinnerung, die laut Rhythmus fällig sind und eingewilligt haben – pro Besuch nur einmal, höchstens 200 pro Tag. Wer schon länger als ${settings.autoSendMaxOverdueDays} Tage überfällig ist, wird nicht automatisch angeschrieben.`,
+        confirmLabel: "Einschalten",
+        variant: "info",
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      // Re-read first so rhythm/text edited meanwhile in the settings card aren't overwritten.
+      const current = await customerCareApi.getSettings();
+      const res = await customerCareApi.updateSettings(current.defaultWeeks, current.emailText, next);
+      setSettings({ ...current, autoSend: res.autoSend });
+    } catch (err) {
+      setError(apiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={`${card} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
+      {dialog}
+      <div>
+        <p className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-2">
+          Automatischer Versand
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${settings.autoSend ? "bg-[#17A398]/10 text-[#17A398]" : "bg-gray-100 text-gray-600"}`}>
+            {settings.autoSend ? "an" : "aus"}
+          </span>
+        </p>
+        <p className="text-xs text-gb-textSecondary mt-1 max-w-2xl">
+          {settings.autoSend
+            ? `Jeden Morgen werden fällige Kunden mit Einwilligung automatisch erinnert (pro Besuch einmal, max. ${settings.autoSendMaxOverdueDays} Tage überfällig). Sie können zusätzlich jederzeit manuell senden.`
+            : "Ist er aus, senden Sie Erinnerungen nur manuell über die Liste unten."}
+        </p>
+        {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
+      </div>
+      <button type="button" onClick={toggle} disabled={busy} role="switch" aria-checked={settings.autoSend}
+        className={`relative shrink-0 w-12 h-7 rounded-full transition-colors disabled:opacity-50 ${settings.autoSend ? "bg-[#17A398]" : "bg-gray-300"}`}>
+        <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${settings.autoSend ? "translate-x-5" : ""}`} />
+      </button>
     </div>
   );
 }
