@@ -42,13 +42,15 @@ export default function RemindersPage() {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setData(await customerCareApi.getRecallList({ filter, search: term || undefined, onlyWithConsent, page, pageSize: 50 }));
-    } catch (err) {
-      setMessage({ tone: "error", text: apiError(err) });
+    } catch (err: any) {
+      if (err?.response?.status === 402) setUpgradeMessage(apiError(err));
+      else setMessage({ tone: "error", text: apiError(err) });
     } finally {
       setLoading(false);
     }
@@ -98,6 +100,24 @@ export default function RemindersPage() {
     } finally {
       setSending(false);
     }
+  }
+
+  if (upgradeMessage) {
+    return (
+      <div className="p-4 md:p-8 max-w-3xl mx-auto">
+        <div className={`${card} text-center space-y-3 py-10`}>
+          <BellRing className="mx-auto text-[#6355E4]" size={36} />
+          <h1 className="text-xl font-bold text-[#1E1E1E]">Kunden erinnern</h1>
+          <p className="text-sm text-gb-textSecondary">{upgradeMessage}</p>
+          <p className="text-xs text-gb-textSecondary">
+            Sehen Sie, wer laut Rhythmus wieder fällig ist, und erinnern Sie Kundinnen und Kunden mit Einwilligung per E-Mail an den nächsten Termin.
+          </p>
+          <Link href="/admin/subscription" className="inline-block px-4 py-2 rounded-lg text-sm font-semibold bg-[#6355E4] text-white hover:bg-[#5145c9]">
+            Tarif ansehen
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -24,6 +24,8 @@ export interface CustomerVisit {
 export interface CustomerRecord {
   customerId: string;
   completedVisits: number;
+  /** "Kunden erinnern" is part of the plan (Pro/Agency/Trial). */
+  remindersAvailable: boolean;
   marketing: {
     state: ConsentState;
     consentAt: string | null;

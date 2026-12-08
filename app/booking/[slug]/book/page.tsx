@@ -118,6 +118,8 @@ function BookingPageInner() {
   });
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
+  // Only Pro/Agency/Trial studios offer reminder emails (API RecallGate → info.remindersOptIn).
+  const [remindersOptIn, setRemindersOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +165,7 @@ function BookingPageInner() {
         if (info.primaryColor) setPrimaryColor(info.primaryColor);
         if (info.address) setTenantAddress(info.address);
         if (info.privacyUrl) setTenantPrivacyUrl(info.privacyUrl);
+        setRemindersOptIn(info.remindersOptIn === true);
         try {
           const cfg = typeof info.linktreeConfig === 'string'
             ? JSON.parse(info.linktreeConfig)
@@ -338,7 +341,7 @@ function BookingPageInner() {
         waitlistToken,
         packageToken,
         referralCode,
-        marketingConsent,
+        marketingConsent: remindersOptIn && marketingConsent,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -637,7 +640,7 @@ function BookingPageInner() {
                   tenantAddress={tenantAddress}
                   tenantPrivacyUrl={tenantPrivacyUrl}
                   marketingConsent={marketingConsent}
-                  onMarketingConsentChange={setMarketingConsent}
+                  onMarketingConsentChange={remindersOptIn ? setMarketingConsent : undefined}
                   studioName={tenantName}
                 />
               </motion.div>
