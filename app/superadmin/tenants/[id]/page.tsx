@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { superAdminApi, PriceCalculatorInfo, UpdateTenantSettingsPayload, TenantStats, TenantBillingStatus, InvoiceItem, TenantAiUsageDetail } from '@/lib/api/superadmin';
 import { useConfirm } from '@/components/ConfirmDialog';
+import { TenantNisvCard } from '@/components/superadmin/TenantNisvCard';
 import { usePrompt } from '@/components/PromptDialog';
 import { resolveLogoUrl } from '@/lib/utils/logo';
 import { setAccessToken, setAuthUser } from '@/lib/auth/storage';
@@ -1361,6 +1362,8 @@ export default function TenantDetailPage() {
               <p className="text-sm text-gray-400">Kein Abo gefunden.</p>
             )}
           </div>
+
+          <TenantNisvCard tenantId={id} />
 
           {/* Onboarding email resend */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-3">

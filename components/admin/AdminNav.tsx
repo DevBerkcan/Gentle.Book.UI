@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, BookOpen, Ban, LogOut,
   Users, Scissors, Settings, CreditCard, Link2,
   BarChart3, Menu, X, ChevronRight, ChevronLeft, MessageSquare, Inbox, ClipboardList, Bot, KeyRound, Star, FileText as IntakeIcon, Ticket,
-  Calculator, ExternalLink,
+  Calculator, ExternalLink, ShieldCheck,
 } from "lucide-react";
 import { GentleBookMark } from "@/components/admin/GentleBookLogo";
 import { NotificationBell } from "@/components/admin/NotificationBell";
@@ -105,6 +105,10 @@ export function AdminNav() {
   const INTAKE_FORM_INDUSTRIES = ["Beauty", "Hairdresser", "Nail", "Barbershop", "Tattoo", "Massage"];
   const showIntakeForm = isAgencyPlan && (industryType == null || INTAKE_FORM_INDUSTRIES.includes(industryType));
 
+  // Mirrors Configuration/NisvGate.cs: NiSV-Dokumentation is a Beauty feature from Professional up.
+  const NISV_PLANS = ["Trial", "Professional", "Agency"];
+  const showNisv = industryType === "Beauty" && plan != null && NISV_PLANS.includes(plan);
+
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "true");
   }, []);
@@ -156,6 +160,7 @@ export function AdminNav() {
         { href: "/admin/services",      label: t.admin.services,   icon: Scissors },
         { href: "/admin/employees",     label: t.admin.employees,  icon: Users },
         { href: "/admin/blocked-slots", label: t.admin.absences,   icon: Ban },
+        ...(showNisv ? [{ href: "/admin/nisv", label: "NiSV", icon: ShieldCheck }] : []),
       ],
     },
     {
