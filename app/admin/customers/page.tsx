@@ -41,6 +41,8 @@ import { CustomerLoyaltyPanel } from "@/components/admin/customers/CustomerLoyal
 import { CustomerPackagesPanel } from "@/components/admin/customers/CustomerPackagesPanel";
 import { CustomerPassPanel } from "@/components/admin/customers/CustomerPassPanel";
 import { CustomerNisvPanel } from "@/components/admin/customers/CustomerNisvPanel";
+import { CustomerRecordPanel } from "@/components/admin/customers/CustomerRecordPanel";
+import { CustomerListBadges } from "@/components/admin/customers/CustomerListBadges";
 import { DuplicateCustomersPanel } from "@/components/admin/customers/DuplicateCustomersPanel";
 import { CustomerLoyaltyCardModal } from "@/components/admin/customers/CustomerLoyaltyCardModal";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -288,28 +290,6 @@ export default function CustomersPage() {
     if (e.key === "Enter") commitSearchNow();
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Confirmed": return "success";
-      case "Pending": return "warning";
-      case "Completed": return "primary";
-      case "Cancelled": return "danger";
-      case "NoShow": return "default";
-      default: return "default";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "Confirmed": return t.admin.bookingStatus.confirmed;
-      case "Pending": return t.admin.bookingStatus.pending;
-      case "Completed": return t.admin.bookingStatus.completed;
-      case "Cancelled": return t.admin.bookingStatus.cancelled;
-      case "NoShow": return t.admin.bookingStatus.noShow;
-      default: return status;
-    }
-  };
-
   const MobileCustomerCard = ({ customer }: { customer: CustomerListItem }) => (
     <div className="bg-white border border-[#ECEBF2]/30 rounded-xl p-4 mb-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
       <div className="flex justify-between items-start mb-3">
@@ -323,6 +303,7 @@ export default function CustomersPage() {
               {regularCustomerThreshold != null && customer.totalBookings >= regularCustomerThreshold && (
                 <span title={t.admin.customersPage.regularCustomerTitle}>🎉</span>
               )}
+              <CustomerListBadges customer={customer} />
             </div>
             <div className="text-xs text-gb-textSecondary mt-0.5">ID: {customer.id.slice(-8)}</div>
           </div>
@@ -521,6 +502,7 @@ export default function CustomersPage() {
                                   {regularCustomerThreshold != null && customer.totalBookings >= regularCustomerThreshold && (
                                     <span title={t.admin.customersPage.regularCustomerTitle}>🎉</span>
                                   )}
+                                  <CustomerListBadges customer={customer} />
                                 </div>
                                 <div className="text-xs text-gb-textSecondary">ID: {customer.id.slice(-8)}</div>
                               </div>
@@ -856,6 +838,9 @@ export default function CustomersPage() {
                       </div>
                     </div>
 
+                    {/* Kundenakte: Rhythmus, Einwilligung, alle Termine mit Behandlungsnotizen */}
+                    <CustomerRecordPanel customerId={selectedCustomer.id} />
+
                     {/* NiSV-Dokumentation (Beauty, Pro/Agency) */}
                     <CustomerNisvPanel customerId={selectedCustomer.id} customerName={`${selectedCustomer.firstName} ${selectedCustomer.lastName}`} />
 
@@ -887,37 +872,6 @@ export default function CustomersPage() {
                       </div>
                     )}
 
-                    {/* Recent Bookings */}
-                    {selectedCustomer.recentBookings.length > 0 && (
-                      <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
-                        <h3 className="font-semibold text-[#1E1E1E] text-sm mb-3">{t.admin.customersPage.recentBookings}</h3>
-                        <div className="space-y-2">
-                          {selectedCustomer.recentBookings.map((booking) => (
-                            <div
-                              key={booking.id}
-                              className="bg-white p-3 rounded-lg border border-[#ECEBF2]/20"
-                            >
-                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
-                                <div>
-                                  <p className="font-semibold text-[#1E1E1E] text-sm">{booking.serviceName}</p>
-                                  <p className="text-xs text-gb-textSecondary mt-1">
-                                    {new Date(booking.bookingDate).toLocaleDateString(dateLocale)} · {booking.startTime} – {booking.endTime}
-                                  </p>
-                                </div>
-                                <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4">
-                                  <Chip color={getStatusColor(booking.status)} size="sm" variant="flat">
-                                    {getStatusLabel(booking.status)}
-                                  </Chip>
-                                  <p className="text-xs font-semibold text-[#6355E4] whitespace-nowrap">
-                                    {formatPrice(booking.price, booking.currency)}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <div className="flex justify-center py-8">

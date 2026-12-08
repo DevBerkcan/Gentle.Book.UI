@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/superadmin", "/my-bookings", "/verify-email"],
+        disallow: ["/admin", "/superadmin", "/my-bookings", "/verify-email", "/email-preferences"],
       },
     ],
     sitemap: `${siteConfig.url}/sitemap.xml`,

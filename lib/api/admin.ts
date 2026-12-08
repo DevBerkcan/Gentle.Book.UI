@@ -416,6 +416,12 @@ export interface BookingListItem {
   redeemedVoucherCode?: string | null;
   voucherDiscountAmount?: number | null;
   bookingContactName?: string | null;
+  /** Customer record was created by this booking (did not exist before). */
+  isNewCustomer?: boolean | null;
+  /** Completed visits before this appointment. */
+  previousVisits?: number | null;
+  customerId?: string | null;
+  adminNotes?: string | null;
 }
 
 export interface PagedResponse<T> {

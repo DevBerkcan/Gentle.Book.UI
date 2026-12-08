@@ -117,6 +117,7 @@ function BookingPageInner() {
     firstName: "", lastName: "", email: "", phone: "",
   });
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -337,6 +338,7 @@ function BookingPageInner() {
         waitlistToken,
         packageToken,
         referralCode,
+        marketingConsent,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -634,6 +636,9 @@ function BookingPageInner() {
                   primaryColor={primaryColor}
                   tenantAddress={tenantAddress}
                   tenantPrivacyUrl={tenantPrivacyUrl}
+                  marketingConsent={marketingConsent}
+                  onMarketingConsentChange={setMarketingConsent}
+                  studioName={tenantName}
                 />
               </motion.div>
             )}
