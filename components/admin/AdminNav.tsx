@@ -109,6 +109,9 @@ export function AdminNav() {
   const NISV_PLANS = ["Trial", "Professional", "Agency"];
   const showNisv = industryType === "Beauty" && plan != null && NISV_PLANS.includes(plan);
 
+  // Mirrors Configuration/RecallGate.cs: "Kunden erinnern" from Professional up (plus Trial).
+  const showReminders = plan != null && ["Trial", "Professional", "Agency"].includes(plan);
+
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "true");
   }, []);
@@ -152,7 +155,7 @@ export function AdminNav() {
         { href: "/admin/bookings",     label: t.admin.bookings,  icon: BookOpen },
         { href: "/admin/waitlist",     label: t.admin.waitlist,  icon: ClipboardList },
         { href: "/admin/customers",    label: t.admin.customers, icon: Users },
-        { href: "/admin/reminders",    label: "Kunden erinnern", icon: BellRing },
+        ...(showReminders ? [{ href: "/admin/reminders", label: "Kunden erinnern", icon: BellRing }] : []),
       ],
     },
     {

@@ -78,7 +78,8 @@ export function CustomerRecordPanel({ customerId }: { customerId: string }) {
     <div className="space-y-3">
       {dialog}
 
-      {/* Rhythmus + Einwilligung */}
+      {/* Rhythmus + Einwilligung ("Kunden erinnern" — Pro/Agency) */}
+      {record.remindersAvailable && (
       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20 grid sm:grid-cols-2 gap-4">
         <div>
           <h3 className="font-semibold text-[#1E1E1E] text-sm mb-2 flex items-center gap-1.5"><Clock size={14} className="text-[#6355E4]" /> Rhythmus</h3>
@@ -121,6 +122,7 @@ export function CustomerRecordPanel({ customerId }: { customerId: string }) {
           </div>
         </div>
       </div>
+      )}
 
       {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
 
