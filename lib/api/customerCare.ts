@@ -67,6 +67,8 @@ export interface RecallList {
 export interface RecallSettings {
   defaultWeeks: number;
   emailText: string | null;
+  autoSend: boolean;
+  autoSendMaxOverdueDays: number;
   services: { id: string; name: string; isActive: boolean; categoryName: string; intervalWeeks: number | null }[];
 }
 
@@ -83,8 +85,8 @@ export const customerCareApi = {
   sendRecall: async (customerIds: string[]) =>
     (await api.post('/customer-care/recall/send', { customerIds })).data as { queued: number; skippedNoConsent: number; skippedRecentlyReminded: number; notFound: number },
   getSettings: async (): Promise<RecallSettings> => (await api.get('/customer-care/recall/settings')).data,
-  updateSettings: async (defaultWeeks: number, emailText: string | null) =>
-    (await api.put('/customer-care/recall/settings', { defaultWeeks, emailText })).data,
+  updateSettings: async (defaultWeeks: number, emailText: string | null, autoSend?: boolean) =>
+    (await api.put('/customer-care/recall/settings', { defaultWeeks, emailText, autoSend })).data as { defaultWeeks: number; emailText: string | null; autoSend: boolean },
   setServiceInterval: async (serviceId: string, weeks: number | null) =>
     (await api.put(`/customer-care/recall/services/${serviceId}`, { weeks })).data,
 };
