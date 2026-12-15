@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { HairLengthSettingsCard } from "@/components/admin/services/HairLengthSettingsCard";
 import { motion, AnimatePresence } from "framer-motion";
 import {
     Plus, Edit, Trash2, Loader2, Search, X, Check,
@@ -771,6 +772,9 @@ export default function AdminServicesPage() {
                         </Button>
                     )}
                 </div>
+
+                {/* Friseur: Preis & Dauer nach Haarlänge */}
+                <HairLengthSettingsCard />
 
                 {/* View Tabs */}
                 <div className="flex gap-2 mb-6">

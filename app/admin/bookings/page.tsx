@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { HAIR_LENGTH_LABELS, type HairLengthKey } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { CustomerHistoryChip } from "@/components/admin/customers/CustomerHistoryChip";
 import { useRouter } from "next/navigation";
@@ -659,7 +660,7 @@ export default function AdminBookingsPage() {
       </div>
       <div className="text-sm text-gb-textSecondary space-y-1 mb-3">
         <div>{new Date(booking.bookingDate).toLocaleDateString(dateLocale)} · {booking.startTime} – {booking.endTime}</div>
-        <div>{booking.serviceName}</div>
+        <div>{booking.serviceName}{booking.hairLength ? ` · ${HAIR_LENGTH_LABELS[booking.hairLength as HairLengthKey] ?? booking.hairLength}` : ""}</div>
         {booking.customerEmail
           ? <div className="break-all">{booking.customerEmail}</div>
           : <div className="flex items-center gap-1 text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full w-fit"><Mail size={11} />{t.admin.bookingsPage.noEmail}</div>
@@ -1187,7 +1188,7 @@ export default function AdminBookingsPage() {
                             <div className="text-xs text-gb-textSecondary">{booking.customerPhone}</div>
                           </td>
                           <td className="px-5 py-4">
-                            <div className="text-sm text-[#1E1E1E]">{booking.serviceName}</div>
+                            <div className="text-sm text-[#1E1E1E]">{booking.serviceName}{booking.hairLength && <span className="text-xs text-gb-textSecondary"> · Haare {HAIR_LENGTH_LABELS[booking.hairLength as HairLengthKey] ?? booking.hairLength}</span>}</div>
                             {booking.customerNotes && (
                               <div className="text-xs text-gb-textSecondary mt-1 max-w-xs truncate">💬 {booking.customerNotes}</div>
                             )}

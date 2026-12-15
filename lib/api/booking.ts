@@ -102,6 +102,8 @@ export interface CreateBookingRequest {
   referralCode?: string;
   /** Optional reminder-email consent — starts a double opt-in, never revokes. */
   marketingConsent?: boolean;
+  /** Friseur: chosen hair length for services priced by length. */
+  hairLength?: string;
 }
 
 export interface BookingResponse {
@@ -234,6 +236,7 @@ export async function getAvailability(
   employeeId?: string,
   tenantSlug?: string,
   waitlistToken?: string,
+  hairLength?: string,
 ): Promise<AvailabilityResponse> {
   const response = await api.get(`/availability/${serviceId}`, {
     params: {
@@ -241,6 +244,7 @@ export async function getAvailability(
       ...(employeeId ? { employeeId } : {}),
       ...(tenantSlug ? { tenantSlug } : {}),
       ...(waitlistToken ? { waitlistToken } : {}),
+      ...(hairLength ? { hairLength } : {}),
     },
   });
   return response.data;
