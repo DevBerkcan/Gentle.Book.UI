@@ -422,6 +422,8 @@ export interface BookingListItem {
   previousVisits?: number | null;
   customerId?: string | null;
   adminNotes?: string | null;
+  /** Friseur: "Short" | "Medium" | "Long" when booked with length pricing. */
+  hairLength?: string | null;
 }
 
 export interface PagedResponse<T> {
@@ -505,6 +507,8 @@ export interface CreateManualBookingDto {
   voucherCode?: string | null;
   /** Book as a session of this treatment package (customer is taken from the package server-side). */
   treatmentPackageId?: string | null;
+  /** Friseur: hair length for services priced by length. */
+  hairLength?: string | null;
 }
 
 export interface ManualBookingResponse {

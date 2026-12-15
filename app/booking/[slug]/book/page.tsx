@@ -10,6 +10,8 @@ import { EmployeeSelector } from "@/components/booking/EmployeeSelector";
 import { LocationSelector } from "@/components/booking/LocationSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { ContactForm } from "@/components/booking/ContactForm";
+import { HairLengthDialog } from "@/components/booking/HairLengthDialog";
+import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
 
 import {
@@ -107,6 +109,10 @@ function BookingPageInner() {
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
   const [locationsLoaded, setLocationsLoaded] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  // Friseur: price & duration by hair length (API HairLengthRules). Options per service id.
+  const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
+  const [hairLength, setHairLength] = useState<HairLengthKey | null>(null);
+  const [pendingLengthService, setPendingLengthService] = useState<Service | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -221,7 +227,16 @@ function BookingPageInner() {
     getPublicFinderBootstrap(slug)
       .then((data) => setFinderEnabled(data.enabled))
       .catch(() => setFinderEnabled(false));
+    hairLengthApi.getPublic(slug)
+      .then((data) => setHairOptions(data.enabled ? data.services : {}))
+      .catch(() => setHairOptions({}));
   }, [slug]);
+
+  // The service as actually booked: price and duration of the chosen hair length.
+  const lengthOption = selectedService && hairLength ? hairOptions[selectedService.id]?.find((o) => o.key === hairLength) : undefined;
+  const effectiveService: Service | null = selectedService && lengthOption
+    ? { ...selectedService, price: lengthOption.price, durationMinutes: lengthOption.durationMinutes, name: `${selectedService.name} (${lengthOption.label})` }
+    : selectedService;
 
   const handleLoadSlots = async (date: string, employeeId?: string) => {
     if (!selectedService) return;
@@ -230,7 +245,7 @@ function BookingPageInner() {
     setLoadingSlots(true);
     setSelectedTime(null);
     try {
-      const data = await getAvailability(selectedService.id, date, empId, slug, waitlistToken);
+      const data = await getAvailability(selectedService.id, date, empId, slug, waitlistToken, hairLength ?? undefined);
       setAvailableSlots(data.availableSlots);
       setNoSlotsMessage(data.message ?? null);
       setError(null); // clear a stale availability error from an earlier failed attempt
@@ -243,8 +258,25 @@ function BookingPageInner() {
   };
 
   const handleServiceSelect = (service: Service) => {
+    if (hairOptions[service.id]?.length) {
+      // Ask for the hair length first; the service is only selected once a length is chosen.
+      setPendingLengthService(service);
+      return;
+    }
+    setHairLength(null);
     setSelectedService(service);
     BookingEvents.serviceSelected(service.name, service.price);
+  };
+
+  const handleHairLengthSelect = (key: HairLengthKey) => {
+    const service = pendingLengthService;
+    setPendingLengthService(null);
+    if (!service) return;
+    setHairLength(key);
+    setSelectedService(service);
+    setSelectedTime(null);
+    const option = hairOptions[service.id]?.find((o) => o.key === key);
+    BookingEvents.serviceSelected(service.name, option?.price ?? service.price);
   };
 
   // Handoff from the chat assistant widget (components/booking/ChatbotWidget.tsx), which links
@@ -342,8 +374,9 @@ function BookingPageInner() {
         packageToken,
         referralCode,
         marketingConsent: remindersOptIn && marketingConsent,
+        hairLength: hairLength ?? undefined,
       }, slug);
-      BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, selectedService.price, {}, selectedService.currency);
+      BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
     } catch (err: unknown) {
       const responseMessage = err instanceof Error ? err.message : undefined;
@@ -572,11 +605,12 @@ function BookingPageInner() {
               <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 <ServiceSelector
                   services={services}
-                  selectedService={selectedService}
+                  selectedService={effectiveService}
                   onSelect={handleServiceSelect}
                   onNext={next}
                   tenantSlug={slug}
                   primaryColor={primaryColor}
+                  lengthPricedIds={Object.keys(hairOptions)}
                 />
               </motion.div>
             )}
@@ -593,10 +627,10 @@ function BookingPageInner() {
                 />
               </motion.div>
             )}
-            {currentStep === 3 + stepOffset && selectedService && (
+            {currentStep === 3 + stepOffset && effectiveService && (
               <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 <DateTimePicker
-                  service={selectedService}
+                  service={effectiveService}
                   selectedEmployee={selectedEmployee}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
@@ -612,7 +646,7 @@ function BookingPageInner() {
                 />
               </motion.div>
             )}
-            {currentStep === 4 + stepOffset && selectedService && selectedDate && selectedTime && (
+            {currentStep === 4 + stepOffset && effectiveService && selectedDate && selectedTime && (
               <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 {waitlistToken && (
                   <div
@@ -623,7 +657,7 @@ function BookingPageInner() {
                   </div>
                 )}
                 <ContactForm
-                  service={selectedService}
+                  service={effectiveService}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
                   customerInfo={customerInfo}
@@ -648,6 +682,17 @@ function BookingPageInner() {
           </AnimatePresence>
           )}
         </div>
+
+        {pendingLengthService && hairOptions[pendingLengthService.id] && (
+          <HairLengthDialog
+            serviceName={pendingLengthService.name}
+            options={hairOptions[pendingLengthService.id]}
+            currency={pendingLengthService.currency}
+            primaryColor={primaryColor}
+            onSelect={handleHairLengthSelect}
+            onCancel={() => setPendingLengthService(null)}
+          />
+        )}
 
         {currentStep === 3 + stepOffset &&
           selectedDate &&

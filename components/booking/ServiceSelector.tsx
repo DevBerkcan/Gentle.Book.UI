@@ -20,6 +20,8 @@ interface ServiceSelectorProps {
   onNext: () => void;
   tenantSlug?: string;
   primaryColor?: string;
+  /** Friseur: services priced by hair length show "ab" before the (short-hair) price. */
+  lengthPricedIds?: string[];
 }
 
 function lighten(hex: string, amount = 0.85) {
@@ -32,7 +34,7 @@ function lighten(hex: string, amount = 0.85) {
   } catch { return "#F6F5FA"; }
 }
 
-export function ServiceSelector({ services: fallbackServices, selectedService, onSelect, onNext, tenantSlug, primaryColor = "#6355E4" }: ServiceSelectorProps) {
+export function ServiceSelector({ services: fallbackServices, selectedService, onSelect, onNext, tenantSlug, primaryColor = "#6355E4", lengthPricedIds }: ServiceSelectorProps) {
   const { t } = useTranslation();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -158,7 +160,7 @@ export function ServiceSelector({ services: fallbackServices, selectedService, o
                       {service.durationMinutes} {t.booking.minutes}
                     </span>
                     <span className="text-xs font-bold" style={{ color: primaryColor }}>
-                      {formatPrice(service.price, service.currency)}
+                      {lengthPricedIds?.includes(service.id) ? "ab " : ""}{formatPrice(service.price, service.currency)}
                     </span>
                   </div>
                   {service.locationName && (
@@ -208,7 +210,7 @@ export function ServiceSelector({ services: fallbackServices, selectedService, o
                       {service.durationMinutes} {t.booking.minutes}
                     </span>
                     <span className="font-bold text-sm sm:text-base whitespace-nowrap" style={{ color: primaryColor }}>
-                      {formatPrice(service.price, service.currency)}
+                      {lengthPricedIds?.includes(service.id) ? "ab " : ""}{formatPrice(service.price, service.currency)}
                     </span>
                   </div>
                   {service.locationName && (

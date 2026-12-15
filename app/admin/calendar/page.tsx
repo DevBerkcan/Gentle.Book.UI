@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { BookingPackagePanel } from "@/components/admin/bookings/BookingPackagePanel";
 import { Calendar, momentLocalizer, Views } from "react-big-calendar";
@@ -68,6 +69,13 @@ export default function AdminCalendarPage() {
   const statusLabels = getStatusLabels(t);
 
   useEffect(() => { moment.locale(lang); }, [lang]);
+
+  // Friseur: services priced by hair length need the length for duration (slots) and price.
+  const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
+  const [manualHairLength, setManualHairLength] = useState("");
+  useEffect(() => {
+    hairLengthApi.getOptions().then((d) => setHairOptions(d.enabled ? d.services : {})).catch(() => {});
+  }, []);
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -254,7 +262,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     try {
       setLoadingSlots(true);
       // Pass employeeId to getAvailability
-      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId);
+      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, manualHairLength || undefined);
       const available = data.availableSlots?.filter(slot => slot.isAvailable) || [];
       setAvailableSlots(available);
       setSlotsMessage(available.length === 0 ? (data.message ?? null) : null);
@@ -269,7 +277,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     } finally {
       setLoadingSlots(false);
     }
-  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId]);
+  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualHairLength]);
 
   useEffect(() => { void loadServices(); }, [loadServices]);
 
@@ -334,11 +342,15 @@ const handleCreateManualBooking = async () => {
                            services.find(s => s.id === bookingForm.serviceId);
     
     if (!selectedService) throw new Error(t.admin.calendarPage.serviceNotFound);
+    if (hairOptions[bookingForm.serviceId]?.length && !manualHairLength) throw new Error("Bitte die Haarlänge auswählen.");
 
     const availabilityCheck = await bookingApi.getAvailability(
       bookingForm.serviceId,
       bookingForm.bookingDate,
       selectedEmployeeId,
+      undefined,
+      undefined,
+      manualHairLength || undefined,
     );
     const isSlotAvailable = availabilityCheck.availableSlots?.some(
       (slot: { startTime: string; isAvailable: any; }) => slot.startTime === bookingForm.startTime && slot.isAvailable
@@ -355,6 +367,7 @@ const handleCreateManualBooking = async () => {
       phone: bookingForm.phone?.trim() || null,
       customerNotes: bookingForm.customerNotes?.trim() || null,
       employeeId: selectedEmployeeId || null,
+      hairLength: manualHairLength || null,
     };
 
     const booking = await adminApi.createManualBooking(bookingData);
@@ -1100,6 +1113,7 @@ const handleCreateManualBooking = async () => {
                     className="w-full text-left p-3 hover:bg-[#F6F5FA] transition-colors border-b border-[#ECEBF2]/10 last:border-0"
                     onClick={() => {
                       setBookingForm({ ...bookingForm, serviceId: service.id });
+                      setManualHairLength('');
                       setSearchTerm('');
                       setIsServicePopoverOpen(false);
                     }}
@@ -1131,6 +1145,23 @@ const handleCreateManualBooking = async () => {
     </Popover>
   )}
 </div>
+
+                      {/* Friseur: Haarlänge (nur bei Leistungen mit Preis nach Haarlänge) */}
+                      {hairOptions[bookingForm.serviceId]?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-[#1E1E1E] mb-1.5">Haarlänge *</p>
+                          <div className="grid grid-cols-3 gap-2">
+                            {hairOptions[bookingForm.serviceId].map((o) => (
+                              <button key={o.key} type="button"
+                                onClick={() => { setManualHairLength(o.key); setBookingForm((f) => ({ ...f, startTime: '' })); }}
+                                className={`rounded-lg border px-2 py-2 text-left text-xs ${manualHairLength === o.key ? 'border-[#6355E4] bg-[#6355E4]/5' : 'border-[#ECEBF2] hover:border-[#6355E4]/40'}`}>
+                                <span className="block font-semibold text-[#1E1E1E]">{o.label}</span>
+                                <span className="block text-gb-textSecondary">{o.durationMinutes} Min. · {formatPrice(o.price, selectedService?.currency ?? 'EUR')}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Step 3: Date */}
                       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
