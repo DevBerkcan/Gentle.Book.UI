@@ -69,7 +69,20 @@ export interface RecallSettings {
   emailText: string | null;
   autoSend: boolean;
   autoSendMaxOverdueDays: number;
+  /** AI writes subject + intro of each reminder. */
+  aiPersonalize: boolean;
+  /** Plan Pro/Agency and AI configured on the platform. */
+  aiAvailable: boolean;
   services: { id: string; name: string; isActive: boolean; categoryName: string; intervalWeeks: number | null }[];
+}
+
+export interface RecallPreview {
+  customerName: string;
+  greeting: string;
+  subject: string;
+  intro: string;
+  studioText: string | null;
+  isAi: boolean;
 }
 
 export const customerCareApi = {
@@ -85,8 +98,10 @@ export const customerCareApi = {
   sendRecall: async (customerIds: string[]) =>
     (await api.post('/customer-care/recall/send', { customerIds })).data as { queued: number; skippedNoConsent: number; skippedRecentlyReminded: number; notFound: number },
   getSettings: async (): Promise<RecallSettings> => (await api.get('/customer-care/recall/settings')).data,
-  updateSettings: async (defaultWeeks: number, emailText: string | null, autoSend?: boolean) =>
-    (await api.put('/customer-care/recall/settings', { defaultWeeks, emailText, autoSend })).data as { defaultWeeks: number; emailText: string | null; autoSend: boolean },
+  updateSettings: async (defaultWeeks: number, emailText: string | null, extras?: { autoSend?: boolean; aiPersonalize?: boolean }) =>
+    (await api.put('/customer-care/recall/settings', { defaultWeeks, emailText, ...extras })).data as { defaultWeeks: number; emailText: string | null; autoSend: boolean; aiPersonalize: boolean },
+  previewRecall: async (customerId?: string) =>
+    (await api.post('/customer-care/recall/preview', { customerId: customerId ?? null })).data as RecallPreview,
   setServiceInterval: async (serviceId: string, weeks: number | null) =>
     (await api.put(`/customer-care/recall/services/${serviceId}`, { weeks })).data,
 };

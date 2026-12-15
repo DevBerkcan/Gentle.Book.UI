@@ -5,10 +5,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BellRing, Loader2, Search, Send, Settings2, MailCheck, MailX, Mail, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { BellRing, Loader2, Search, Send, Settings2, MailCheck, MailX, Mail, ChevronLeft, ChevronRight, Info, Sparkles, Eye } from "lucide-react";
 import {
   customerCareApi, CONSENT_LABELS, RECALL_STATUS_LABELS,
-  type RecallList, type RecallItem, type RecallSettings,
+  type RecallList, type RecallItem, type RecallSettings, type RecallPreview,
 } from "@/lib/api/customerCare";
 import { useConfirm } from "@/components/ConfirmDialog";
 
@@ -138,6 +138,7 @@ export default function RemindersPage() {
       </div>
 
       <AutoSendCard />
+      <AiPersonalizeCard />
 
       {showSettings && <SettingsCard onSaved={load} />}
 
@@ -384,7 +385,7 @@ function AutoSendCard() {
     try {
       // Re-read first so rhythm/text edited meanwhile in the settings card aren't overwritten.
       const current = await customerCareApi.getSettings();
-      const res = await customerCareApi.updateSettings(current.defaultWeeks, current.emailText, next);
+      const res = await customerCareApi.updateSettings(current.defaultWeeks, current.emailText, { autoSend: next });
       setSettings({ ...current, autoSend: res.autoSend });
     } catch (err) {
       setError(apiError(err));
@@ -414,6 +415,102 @@ function AutoSendCard() {
         className={`relative shrink-0 w-12 h-7 rounded-full transition-colors disabled:opacity-50 ${settings.autoSend ? "bg-[#17A398]" : "bg-gray-300"}`}>
         <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${settings.autoSend ? "translate-x-5" : ""}`} />
       </button>
+    </div>
+  );
+}
+
+function AiPersonalizeCard() {
+  const [settings, setSettings] = useState<RecallSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<RecallPreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    customerCareApi.getSettings().then(setSettings).catch(() => {});
+  }, []);
+
+  if (!settings) return null;
+
+  async function toggle() {
+    if (!settings) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const current = await customerCareApi.getSettings();
+      const res = await customerCareApi.updateSettings(current.defaultWeeks, current.emailText, { aiPersonalize: !current.aiPersonalize });
+      setSettings({ ...current, aiPersonalize: res.aiPersonalize });
+    } catch (err) {
+      setError(apiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showPreview() {
+    setPreviewing(true);
+    setError(null);
+    try {
+      setPreview(await customerCareApi.previewRecall());
+    } catch (err) {
+      setError(apiError(err));
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
+  return (
+    <div className={`${card} space-y-3`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-2">
+            <Sparkles size={15} className="text-[#6355E4]" /> Persönlich formuliert mit KI
+            {settings.aiAvailable && (
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${settings.aiPersonalize ? "bg-[#17A398]/10 text-[#17A398]" : "bg-gray-100 text-gray-600"}`}>
+                {settings.aiPersonalize ? "an" : "aus"}
+              </span>
+            )}
+          </p>
+          <p className="text-xs text-gb-textSecondary mt-1 max-w-2xl">
+            {settings.aiAvailable
+              ? "Statt des Standardtexts schreibt die KI Betreff und Einleitung jeder Erinnerung passend zur letzten Behandlung und zum Rhythmus. Die KI erhält dafür keine Namen, E-Mail-Adressen oder Behandlungsnotizen. Klappt es einmal nicht, wird der Standardtext verschickt."
+              : "Persönliche KI-Erinnerungen sind in den Tarifen Pro und Agency enthalten."}
+          </p>
+          {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={showPreview} disabled={previewing}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[#ECEBF2] text-[#1E1E1E] hover:bg-[#F6F5FA] disabled:opacity-50">
+            {previewing ? <Loader2 size={13} className="animate-spin" /> : <Eye size={13} />} Beispiel ansehen
+          </button>
+          {settings.aiAvailable && (
+            <button type="button" onClick={toggle} disabled={busy} role="switch" aria-checked={settings.aiPersonalize}
+              className={`relative w-12 h-7 rounded-full transition-colors disabled:opacity-50 ${settings.aiPersonalize ? "bg-[#17A398]" : "bg-gray-300"}`}>
+              <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${settings.aiPersonalize ? "translate-x-5" : ""}`} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {preview && (
+        <div className="rounded-lg border border-[#ECEBF2] bg-[#F6F5FA] p-4 text-sm space-y-2">
+          <p className="text-[11px] text-gb-textSecondary">
+            Beispiel für {preview.customerName} · {preview.isAi ? "von der KI formuliert" : "Standardtext"} · nicht versendet
+          </p>
+          <p><span className="text-gb-textSecondary">Betreff:</span> <span className="font-semibold text-[#1E1E1E]">{preview.subject}</span></p>
+          <div className="bg-white rounded-lg p-3 space-y-2 text-[#1E1E1E]">
+            <p>{preview.greeting}</p>
+            <p>{preview.intro}</p>
+            {preview.studioText && <p className="whitespace-pre-line">{preview.studioText}</p>}
+            <p className="text-[#6355E4] font-semibold">[Jetzt Termin buchen]</p>
+          </div>
+          {preview.isAi && (
+            <button type="button" onClick={showPreview} disabled={previewing} className="text-xs font-semibold text-[#6355E4] hover:underline">
+              Neue Variante erzeugen
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
