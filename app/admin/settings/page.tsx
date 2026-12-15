@@ -22,6 +22,7 @@ import { LoyaltySection } from '@/components/admin/settings/LoyaltySection';
 import { ReferralSection } from '@/components/admin/settings/ReferralSection';
 import { SupportAccessSection } from '@/components/admin/settings/SupportAccessSection';
 import { DictationSettingsSection } from '@/components/admin/settings/DictationSettingsSection';
+import { RecordSummarySettingsSection } from '@/components/admin/settings/RecordSummarySettingsSection';
 import { SettingsNav, type SettingsNavItem } from '@/components/admin/settings/SettingsNav';
 import { useTranslation, fillTemplate } from '@/lib/i18n/LanguageContext';
 import type { Translations } from '@/lib/i18n/translations';
@@ -1285,6 +1286,7 @@ export default function AdminSettingsPage() {
             </SectionCard>
           </form>
 
+          {!isEmployee && <RecordSummarySettingsSection />}
           {!isEmployee && <DictationSettingsSection />}
 
           {isTenantAdmin && (

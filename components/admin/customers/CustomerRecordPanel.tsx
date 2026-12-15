@@ -9,6 +9,7 @@ import { customerCareApi, CONSENT_LABELS, RECALL_STATUS_LABELS, type CustomerRec
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatPrice } from "@/lib/utils/currency";
 import { DictationButton } from "@/components/admin/dictation/DictationButton";
+import { RecordSummaryCard } from "@/components/admin/customers/RecordSummaryCard";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   Completed: { label: "Abgeschlossen", cls: "bg-[#6355E4]/10 text-[#6355E4]" },
@@ -78,6 +79,9 @@ export function CustomerRecordPanel({ customerId }: { customerId: string }) {
   return (
     <div className="space-y-3">
       {dialog}
+
+      {/* KI: "Kurz vor dem Termin" (Pro/Agency, vom Inhaber eingeschaltet) */}
+      <RecordSummaryCard customerId={customerId} />
 
       {/* Rhythmus + Einwilligung ("Kunden erinnern" — Pro/Agency) */}
       {record.remindersAvailable && (
