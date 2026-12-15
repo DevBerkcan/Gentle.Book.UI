@@ -58,6 +58,25 @@ export interface UpdateTenantSettingsPayload {
   maxAdvanceBookingDays?: number;
 }
 
+export interface IndustryFeatureInfo {
+  key: string;
+  label: string;
+  description: string;
+  industries: string[];
+  appliesToIndustry: boolean;
+  planAllowed: boolean;
+  planLabel: string;
+  hasSwitch: boolean;
+  switchedOn: boolean | null;
+  active: boolean;
+}
+
+export interface TenantIndustryFeatures {
+  industry: string;
+  plan: string;
+  features: IndustryFeatureInfo[];
+}
+
 export interface TenantNisvStatus {
   available: boolean;
   unavailableReason: string | null;
@@ -144,6 +163,17 @@ export const superAdminApi = {
       negotiatedAnnualPrice: options?.negotiatedAnnualPrice,
     });
     return data as { plan: string; status: string; displayName: string; maxEmployees: number; maxServices: number };
+  },
+
+  // ── Branchenfunktionen (API Configuration/IndustryFeatures.cs) ──
+  async getIndustryFeatures(tenantId: string) {
+    const { data } = await api.get(`/superadmin/tenants/${tenantId}/industry-features`);
+    return data as TenantIndustryFeatures;
+  },
+
+  async setIndustryFeature(tenantId: string, key: string, enabled: boolean) {
+    const { data } = await api.put(`/superadmin/tenants/${tenantId}/industry-features/${key}`, { enabled });
+    return data as TenantIndustryFeatures;
   },
 
   // ── NiSV-Modul (Beauty, Pro/Agency/Trial) ──

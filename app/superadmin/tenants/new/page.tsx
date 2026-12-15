@@ -3,6 +3,7 @@
 'use client';
 
 import { useState } from 'react';
+import { INDUSTRIES } from '@/lib/industries';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, Building2, Palette, User, Rocket } from 'lucide-react';
 import { superAdminApi, CreateTenantPayload } from '@/lib/api/superadmin';
@@ -16,16 +17,6 @@ const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   { key: 'confirm', label: 'Fertigstellen', icon: <Rocket size={16} /> },
 ];
 
-const INDUSTRIES = [
-  { value: 'Hairdresser', label: 'Friseur', emoji: '✂️' },
-  { value: 'Beauty', label: 'Beauty / Kosmetik', emoji: '💄' },
-  { value: 'Barbershop', label: 'Barbershop', emoji: '🪒' },
-  { value: 'Massage', label: 'Massage', emoji: '💆' },
-  { value: 'Nail', label: 'Nails / Maniküre', emoji: '💅' },
-  { value: 'Physio', label: 'Physiotherapie', emoji: '🏋️' },
-  { value: 'Tattoo', label: 'Tattoo / Piercing', emoji: '🎨' },
-  { value: 'Other', label: 'Andere Dienstleistung', emoji: '📅' },
-];
 
 function slugify(str: string) {
   return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
