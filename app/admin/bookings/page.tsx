@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { CustomerHistoryChip } from "@/components/admin/customers/CustomerHistoryChip";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -909,6 +910,9 @@ export default function AdminBookingsPage() {
 
                       {/* Behandlungspaket + interne Kundennotiz */}
                       <BookingPackagePanel bookingId={selectedBookingDetails.id} refreshKey={selectedBookingDetails.status} />
+
+                      {/* Farbkartei (nur Friseure) */}
+                      <ColorRecordPanel bookingId={selectedBookingDetails.id} />
 
                       {/* Notes */}
                       {selectedBookingDetails.customerNotes && (
