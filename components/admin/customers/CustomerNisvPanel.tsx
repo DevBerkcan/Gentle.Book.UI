@@ -16,6 +16,7 @@ import {
   inputCls, labelCls, primaryBtn, ghostBtn,
 } from "@/components/admin/nisv/NisvShared";
 import { usePrompt } from "@/components/PromptDialog";
+import { DictationButton } from "@/components/admin/dictation/DictationButton";
 
 type FormKind = "consultation" | "treatment" | null;
 
@@ -353,7 +354,18 @@ function TreatmentForm({
 
   return (
     <div className="bg-white rounded-lg border border-[#ECEBF2] p-3 space-y-3">
-      <p className="text-xs font-semibold text-[#1E1E1E]">Behandlung dokumentieren</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-[#1E1E1E]">Behandlung dokumentieren</p>
+        <DictationButton mode="nisv" label="Protokoll diktieren" onResult={(r) => {
+          const f = r.nisv;
+          if (!f) return;
+          if (f.bodyArea) setBodyArea(f.bodyArea);
+          if (f.skinType) setSkinType(f.skinType);
+          if (f.parameters) setParameters(f.parameters);
+          if (f.skinReaction) setReaction(f.skinReaction);
+          if (f.notes) setNotes((n) => (n.trim() ? `${n.trim()}\n${f.notes}` : f.notes!));
+        }} />
+      </div>
       {consultedTechs.size === 0 && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
           Für diese Kundin / diesen Kunden liegt noch keine Beratung mit Einverständnis vor. Bitte zuerst die Beratung dokumentieren.

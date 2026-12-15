@@ -8,6 +8,7 @@ import { Loader2, Pencil, Save, X, Mail, MailCheck, MailX, Clock, NotebookPen } 
 import { customerCareApi, CONSENT_LABELS, RECALL_STATUS_LABELS, type CustomerRecord, type CustomerVisit } from "@/lib/api/customerCare";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatPrice } from "@/lib/utils/currency";
+import { DictationButton } from "@/components/admin/dictation/DictationButton";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   Completed: { label: "Abgeschlossen", cls: "bg-[#6355E4]/10 text-[#6355E4]" },
@@ -192,7 +193,13 @@ function VisitRow({ customerId, visit, onSaved }: { customerId: string; visit: C
             placeholder="z. B. verwendete Produkte, Hautreaktion, Farbe/Formel, Wünsche für das nächste Mal"
             className="w-full border border-[#ECEBF2] rounded-lg px-2.5 py-2 text-sm text-[#1E1E1E] bg-white" />
           {error && <p className="text-xs text-red-600">{error}</p>}
-          <div className="flex gap-2 justify-end">
+          <div className="flex gap-2 justify-end items-start">
+            <span className="mr-auto">
+              <DictationButton mode="note" onResult={(r) => {
+                const text = r.note ?? r.transcript;
+                if (text) setNote((n) => (n.trim() ? `${n.trim()}\n${text}` : text));
+              }} />
+            </span>
             <button type="button" onClick={() => { setEditing(false); setNote(visit.adminNotes ?? ""); }}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gb-textSecondary hover:bg-[#F6F5FA] flex items-center gap-1"><X size={12} /> Abbrechen</button>
             <button type="button" onClick={save} disabled={busy}
