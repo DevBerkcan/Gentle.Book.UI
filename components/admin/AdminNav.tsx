@@ -30,6 +30,7 @@ export function AdminNav() {
   const [logoUrl, setLogoUrl]         = useState<string | null>(null);
   const [companyName, setCompanyName] = useState<string | null>(null);
   const [industryType, setIndustryType] = useState<string | null>(null);
+  const [industryFeatures, setIndustryFeatures] = useState<string[] | null>(null);
   const [plan, setPlan] = useState<string | null>(null);
   const [employeePhotoUrl, setEmployeePhotoUrl] = useState<string | null>(null);
   const [priceCalculatorUrl, setPriceCalculatorUrl] = useState<string | null>(null);
@@ -44,6 +45,12 @@ export function AdminNav() {
       }).catch(() => {});
       api.get("/tenant/subscription").then((res) => {
         setPlan(res.data?.data?.plan ?? null);
+      }).catch(() => {});
+      // Branchenfunktionen (API Configuration/IndustryFeatures.cs): only extras of this studio's
+      // industry come back, each with whether the plan includes it.
+      api.get("/tenant/industry-features").then((res) => {
+        const list = (res.data?.features ?? []) as { key: string; available: boolean }[];
+        setIndustryFeatures(list.filter((f) => f.available).map((f) => f.key));
       }).catch(() => {});
     }
   }, [isTenantAdmin]);
@@ -102,12 +109,11 @@ export function AdminNav() {
   // that actually do a consultation before treatment) AND AgencyFeatureGate — the backend
   // requires both, per the sales page ("Digitale Anamnesebögen (branchenabhängig)" is listed
   // under Agency only).
-  const INTAKE_FORM_INDUSTRIES = ["Beauty", "Hairdresser", "Nail", "Barbershop", "Tattoo", "Massage"];
-  const showIntakeForm = isAgencyPlan && (industryType == null || INTAKE_FORM_INDUSTRIES.includes(industryType));
+  // Until the list has loaded (or if it fails), fall back to the plan check alone; the API re-checks the industry anyway.
+  const showIntakeForm = industryFeatures == null ? isAgencyPlan : industryFeatures.includes("intake_forms");
 
-  // Mirrors Configuration/NisvGate.cs: NiSV-Dokumentation is a Beauty feature from Professional up.
-  const NISV_PLANS = ["Trial", "Professional", "Agency"];
-  const showNisv = industryType === "Beauty" && plan != null && NISV_PLANS.includes(plan);
+  // NiSV-Dokumentation: Beauty extra (industry + plan come from the central list in the API).
+  const showNisv = industryFeatures?.includes("nisv") ?? false;
 
   // Mirrors Configuration/RecallGate.cs: "Kunden erinnern" from Professional up (plus Trial).
   const showReminders = plan != null && ["Trial", "Professional", "Agency"].includes(plan);

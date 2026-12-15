@@ -7,19 +7,20 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft, Save, Clock, ExternalLink, Copy, Check,
   Palette, Users, Link2, CreditCard, Mail, Phone, Globe, MapPin, Upload, ImageIcon, LogIn, Trash2,
-  RefreshCw, ShieldCheck, ShieldAlert, Download, FileText, Calculator,
+  RefreshCw, ShieldCheck, ShieldAlert, Download, FileText, Calculator, Layers,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { superAdminApi, PriceCalculatorInfo, UpdateTenantSettingsPayload, TenantStats, TenantBillingStatus, InvoiceItem, TenantAiUsageDetail } from '@/lib/api/superadmin';
 import { useConfirm } from '@/components/ConfirmDialog';
-import { TenantNisvCard } from '@/components/superadmin/TenantNisvCard';
+import { TenantIndustryTab } from '@/components/superadmin/TenantIndustryTab';
+import { industryLabel } from '@/lib/industries';
 import { usePrompt } from '@/components/PromptDialog';
 import { resolveLogoUrl } from '@/lib/utils/logo';
 import { setAccessToken, setAuthUser } from '@/lib/auth/storage';
 import { TrendingUp, BarChart2, Calendar, Users as UsersIcon2, BookOpen, XCircle as XC, Sparkles } from 'lucide-react';
 
-type Tab = 'branding' | 'users' | 'link' | 'subscription' | 'stats' | 'domain' | 'priceCalculator';
+type Tab = 'branding' | 'users' | 'link' | 'subscription' | 'industry' | 'stats' | 'domain' | 'priceCalculator';
 
 export default function TenantDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -513,6 +514,7 @@ export default function TenantDetailPage() {
     { key: 'branding', label: 'Branding', icon: <Palette size={15} /> },
     { key: 'users', label: 'Admin-User', icon: <Users size={15} /> },
     { key: 'subscription', label: 'Abo', icon: <CreditCard size={15} /> },
+    { key: 'industry', label: 'Branche', icon: <Layers size={15} /> },
     { key: 'stats', label: 'Statistiken', icon: <BarChart2 size={15} /> },
     { key: 'domain', label: 'Domain', icon: <Globe size={15} /> },
     { key: 'priceCalculator', label: 'Preisrechner', icon: <Calculator size={15} /> },
@@ -634,7 +636,7 @@ export default function TenantDetailPage() {
           <div className="text-xs text-gray-400 bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
             <strong>Slug:</strong> <span className="font-mono">{tenant.slug}</span>
             {' · '}
-            <strong>Industrie:</strong> {tenant.industryType}
+            <strong>Branche:</strong> {industryLabel(tenant.industryType)}
             {' · '}
             <strong>Erstellt:</strong> {new Date(tenant.createdAt).toLocaleDateString('de-DE')}
           </div>
@@ -1362,8 +1364,6 @@ export default function TenantDetailPage() {
             )}
           </div>
 
-          <TenantNisvCard tenantId={id} />
-
           {/* Onboarding email resend */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-3">
             <h2 className="font-semibold text-gray-900">📧 Onboarding-Mail</h2>
@@ -1400,6 +1400,14 @@ export default function TenantDetailPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* ── Tab: Branche ───────────────────────────────────────────────── */}
+      {activeTab === 'industry' && (
+        <TenantIndustryTab
+          tenantId={id}
+          onIndustryChanged={(industryType) => setTenant((t: any) => (t ? { ...t, industryType } : t))}
+        />
       )}
 
       {/* ── Tab: Statistiken ───────────────────────────────────────────── */}
