@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { MinIntervalSettingsCard } from "@/components/admin/services/MinIntervalSettingsCard";
 import { HairLengthSettingsCard } from "@/components/admin/services/HairLengthSettingsCard";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -775,6 +776,9 @@ export default function AdminServicesPage() {
 
                 {/* Friseur: Preis & Dauer nach Haarlänge */}
                 <HairLengthSettingsCard />
+
+                {/* Beauty: Mindestabstand zwischen Behandlungen */}
+                <MinIntervalSettingsCard />
 
                 {/* View Tabs */}
                 <div className="flex gap-2 mb-6">

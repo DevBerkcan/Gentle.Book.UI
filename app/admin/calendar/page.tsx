@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { BookingPackagePanel } from "@/components/admin/bookings/BookingPackagePanel";
@@ -63,6 +64,7 @@ const modalClassNames = {
 };
 
 export default function AdminCalendarPage() {
+  const { confirm: confirmDialog, dialog: confirmDialogNode } = useConfirm();
   const { hasRole, isEmployee, user, loading: authLoading } = useAuth();
   const { t, lang } = useTranslation();
   const isAdmin = hasRole(['Admin', 'Owner', 'TenantAdmin']);
@@ -370,7 +372,25 @@ const handleCreateManualBooking = async () => {
       hairLength: manualHairLength || null,
     };
 
-    const booking = await adminApi.createManualBooking(bookingData);
+    let booking;
+    try {
+      booking = await adminApi.createManualBooking(bookingData);
+    } catch (err: any) {
+      // Beauty: minimum interval between treatments — admins may book anyway (e.g. a touch-up).
+      const data = err?.response?.data;
+      if (err?.response?.status === 409 && data?.code === "min_interval" && data?.canOverride) {
+        const ok = await confirmDialog({
+          title: "Mindestabstand nicht eingehalten",
+          message: `${data.message}\n\nTrotzdem buchen, z. B. für eine Nachbehandlung?`,
+          confirmLabel: "Trotzdem buchen",
+          variant: "warning",
+        });
+        if (!ok) throw new Error(data.message);
+        booking = await adminApi.createManualBooking({ ...bookingData, overrideMinInterval: true });
+      } else {
+        throw new Error(data?.message ?? err?.message);
+      }
+    }
     setCreatedBooking(booking);
     setSuccess(true);
     await loadEvents();
@@ -1306,6 +1326,7 @@ const handleCreateManualBooking = async () => {
           </ModalContent>
         </Modal>
       </div>
+      {confirmDialogNode}
     </div>
   );
 }

@@ -509,6 +509,8 @@ export interface CreateManualBookingDto {
   treatmentPackageId?: string | null;
   /** Friseur: hair length for services priced by length. */
   hairLength?: string | null;
+  /** Beauty: book although the service's minimum interval isn't met (admins only). */
+  overrideMinInterval?: boolean;
 }
 
 export interface ManualBookingResponse {
