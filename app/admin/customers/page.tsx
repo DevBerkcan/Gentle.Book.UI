@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { Card, CardBody } from "@nextui-org/card";
@@ -840,6 +841,9 @@ export default function CustomersPage() {
 
                     {/* Kundenakte: Rhythmus, Einwilligung, alle Termine mit Behandlungsnotizen */}
                     <CustomerRecordPanel customerId={selectedCustomer.id} />
+
+                    {/* Farbkartei (nur Friseure) */}
+                    <ColorRecordPanel customerId={selectedCustomer.id} />
 
                     {/* NiSV-Dokumentation (Beauty, Pro/Agency) */}
                     <CustomerNisvPanel customerId={selectedCustomer.id} customerName={`${selectedCustomer.firstName} ${selectedCustomer.lastName}`} />

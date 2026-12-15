@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { BookingPackagePanel } from "@/components/admin/bookings/BookingPackagePanel";
 import { Calendar, momentLocalizer, Views } from "react-big-calendar";
 import moment from "moment";
@@ -687,6 +688,9 @@ const handleCreateManualBooking = async () => {
 
                       {/* Behandlungspaket + interne Kundennotiz */}
                       <BookingPackagePanel bookingId={selectedEvent.resource.id} refreshKey={selectedEvent.resource.status} />
+
+                      {/* Farbkartei (nur Friseure) */}
+                      <ColorRecordPanel bookingId={selectedEvent.resource.id} />
 
                       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
                         <p className="font-semibold text-[#1E1E1E] mb-3">{t.admin.calendarPage.updateStatus}</p>
