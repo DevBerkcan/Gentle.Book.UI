@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { ResourcesCard } from "@/components/admin/services/ResourcesCard";
 import { ServiceExtrasCard } from "@/components/admin/services/ServiceExtrasCard";
 import { HealthQuestionsCard } from "@/components/admin/services/HealthQuestionsCard";
 import { FollowUpRuleCard } from "@/components/admin/services/FollowUpRuleCard";
@@ -791,6 +792,9 @@ export default function AdminServicesPage() {
 
                 {/* Alle Branchen: Mindestalter & Pflegehinweise */}
                 <ServiceExtrasCard />
+
+                {/* Massage/Beauty/Physio: Räume & Liegen, Partnermassage */}
+                <ResourcesCard />
 
                 {/* View Tabs */}
                 <div className="flex gap-2 mb-6">
