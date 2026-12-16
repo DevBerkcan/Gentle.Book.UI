@@ -124,6 +124,9 @@ export function AdminNav() {
   // Barbershop: walk-in list — admins see it to switch it on; staff once it is active.
   const showWalkIn = industryFeatures?.includes("walk_in") ?? false;
   const walkInActive = activeIndustryFeatures.includes("walk_in");
+  // Tattoo: Anfragen — admins see it to switch it on; artists once it is active.
+  const showRequests = industryFeatures?.includes("tattoo_requests") ?? false;
+  const requestsActive = activeIndustryFeatures.includes("tattoo_requests");
 
   // Mirrors Configuration/RecallGate.cs: "Kunden erinnern" from Professional up (plus Trial).
   const showReminders = plan != null && ["Trial", "Professional", "Agency"].includes(plan);
@@ -158,6 +161,7 @@ export function AdminNav() {
         { href: "/admin/bookings",           label: t.admin.bookings,     icon: BookOpen },
         { href: "/admin/blocked-slots",      label: t.admin.absences,     icon: Ban },
         ...(walkInActive ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),
+        ...(requestsActive ? [{ href: "/admin/requests", label: "Anfragen", icon: Inbox }] : []),
         { href: "/admin/employee-notes",     label: t.admin.noteToAdmin,  icon: MessageSquare },
       ],
     },
@@ -173,6 +177,7 @@ export function AdminNav() {
         { href: "/admin/waitlist",     label: t.admin.waitlist,  icon: ClipboardList },
         { href: "/admin/customers",    label: t.admin.customers, icon: Users },
         ...(showWalkIn ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),
+        ...(showRequests ? [{ href: "/admin/requests", label: "Anfragen", icon: Inbox }] : []),
         ...(showReminders ? [{ href: "/admin/reminders", label: "Kunden erinnern", icon: BellRing }] : []),
       ],
     },

@@ -14,6 +14,7 @@ import { HairLengthDialog } from "@/components/booking/HairLengthDialog";
 import { HealthQuestionsDialog } from "@/components/booking/HealthQuestionsDialog";
 import { healthQuestionsApi, type HealthQuestion } from "@/lib/api/healthQuestions";
 import { serviceExtrasApi } from "@/lib/api/serviceExtras";
+import { bookingRequestsApi } from "@/lib/api/bookingRequests";
 import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
 
@@ -124,6 +125,8 @@ function BookingPageInner() {
   // Minimum age per service (e.g. tattoos 18+), confirmed in the contact step.
   const [minimumAges, setMinimumAges] = useState<Record<string, number>>({});
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Tattoo: "Anfrage stellen" instead of booking directly.
+  const [requestsEnabled, setRequestsEnabled] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -241,6 +244,7 @@ function BookingPageInner() {
     hairLengthApi.getPublic(slug)
       .then((data) => setHairOptions(data.enabled ? data.services : {}))
       .catch(() => setHairOptions({}));
+    bookingRequestsApi.publicInfo(slug).then((d) => setRequestsEnabled(d.enabled)).catch(() => setRequestsEnabled(false));
     serviceExtrasApi.getPublic(slug)
       .then((data) => setMinimumAges(data.minimumAge ?? {}))
       .catch(() => setMinimumAges({}));
@@ -643,6 +647,13 @@ function BookingPageInner() {
             )}
             {currentStep === 1 + stepOffset && (
               <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                {requestsEnabled && (
+                  <a href={`/booking/${slug}/anfrage`} className="mb-4 flex items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-sm"
+                    style={{ borderColor: primaryColor, color: primaryColor }}>
+                    <span><span className="font-semibold">Eigene Tattoo-Idee?</span> Schick uns eine Anfrage mit Referenzbildern.</span>
+                    <span className="font-semibold whitespace-nowrap">Anfrage stellen →</span>
+                  </a>
+                )}
                 <ServiceSelector
                   services={services}
                   selectedService={effectiveService}
