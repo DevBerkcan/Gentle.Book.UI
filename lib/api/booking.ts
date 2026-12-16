@@ -106,6 +106,8 @@ export interface CreateBookingRequest {
   hairLength?: string;
   /** Beauty: answers to the service's health questions (only checked server-side, not stored). */
   healthAnswers?: Record<string, boolean>;
+  /** Confirms the service's minimum age (e.g. 18 for tattoos). */
+  ageConfirmed?: boolean;
 }
 
 export interface BookingResponse {

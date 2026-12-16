@@ -13,6 +13,7 @@ import { ContactForm } from "@/components/booking/ContactForm";
 import { HairLengthDialog } from "@/components/booking/HairLengthDialog";
 import { HealthQuestionsDialog } from "@/components/booking/HealthQuestionsDialog";
 import { healthQuestionsApi, type HealthQuestion } from "@/lib/api/healthQuestions";
+import { serviceExtrasApi } from "@/lib/api/serviceExtras";
 import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
 
@@ -120,6 +121,9 @@ function BookingPageInner() {
   const [studioPhone, setStudioPhone] = useState<string | null>(null);
   const [pendingHealthService, setPendingHealthService] = useState<Service | null>(null);
   const [healthAnswers, setHealthAnswers] = useState<Record<string, boolean> | null>(null);
+  // Minimum age per service (e.g. tattoos 18+), confirmed in the contact step.
+  const [minimumAges, setMinimumAges] = useState<Record<string, number>>({});
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -237,6 +241,9 @@ function BookingPageInner() {
     hairLengthApi.getPublic(slug)
       .then((data) => setHairOptions(data.enabled ? data.services : {}))
       .catch(() => setHairOptions({}));
+    serviceExtrasApi.getPublic(slug)
+      .then((data) => setMinimumAges(data.minimumAge ?? {}))
+      .catch(() => setMinimumAges({}));
     healthQuestionsApi.getPublic(slug)
       .then((data) => { setHealthQuestions(data.enabled ? data.services : {}); setStudioPhone(data.phone); })
       .catch(() => setHealthQuestions({}));
@@ -364,6 +371,10 @@ function BookingPageInner() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (selectedService && minimumAges[selectedService.id] && !ageConfirmed) {
+      setError(`Bitte bestätige, dass du mindestens ${minimumAges[selectedService.id]} Jahre alt bist.`);
+      return;
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!customerInfo.firstName.trim() || !customerInfo.lastName.trim() ||
         !customerInfo.email.trim() || !customerInfo.phone.trim()) {
@@ -392,6 +403,7 @@ function BookingPageInner() {
         marketingConsent: remindersOptIn && marketingConsent,
         hairLength: hairLength ?? undefined,
         healthAnswers: healthAnswers ?? undefined,
+        ageConfirmed,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -693,6 +705,9 @@ function BookingPageInner() {
                   marketingConsent={marketingConsent}
                   onMarketingConsentChange={remindersOptIn ? setMarketingConsent : undefined}
                   studioName={tenantName}
+                  minimumAge={selectedService ? minimumAges[selectedService.id] ?? null : null}
+                  ageConfirmed={ageConfirmed}
+                  onAgeConfirmedChange={setAgeConfirmed}
                 />
               </motion.div>
             )}
