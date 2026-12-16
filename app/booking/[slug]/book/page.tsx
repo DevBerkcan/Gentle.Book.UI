@@ -326,6 +326,17 @@ function BookingPageInner() {
     const time = params.get("time");
     const employeeId = params.get("employeeId");
     if (!token || !date || !time) {
+      // "Wie immer" from the Studio-Pass: same person as last time → straight to the date picker.
+      if (employeeId && !hairOptions[match.id]?.length && !healthQuestions[match.id]?.length) {
+        getEmployeesByService(match.id, slug)
+          .then((employees) => {
+            const employee = employees.find((e) => e.id === employeeId);
+            if (employee) { setSelectedEmployee(employee); setCurrentStep(3 + stepOffset); }
+            else setCurrentStep(2 + stepOffset);
+          })
+          .catch(() => setCurrentStep(2 + stepOffset));
+        return;
+      }
       setCurrentStep(2 + stepOffset);
       return;
     }

@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, BookOpen, Ban, LogOut,
   Users, Scissors, Settings, CreditCard, Link2,
   BarChart3, Menu, X, ChevronRight, ChevronLeft, MessageSquare, Inbox, ClipboardList, Bot, KeyRound, Star, FileText as IntakeIcon, Ticket,
-  Calculator, ExternalLink, BellRing, ShieldCheck,
+  Calculator, ExternalLink, BellRing, ShieldCheck, UserPlus,
 } from "lucide-react";
 import { GentleBookMark } from "@/components/admin/GentleBookLogo";
 import { NotificationBell } from "@/components/admin/NotificationBell";
@@ -31,6 +31,7 @@ export function AdminNav() {
   const [companyName, setCompanyName] = useState<string | null>(null);
   const [industryType, setIndustryType] = useState<string | null>(null);
   const [industryFeatures, setIndustryFeatures] = useState<string[] | null>(null);
+  const [activeIndustryFeatures, setActiveIndustryFeatures] = useState<string[]>([]);
   const [plan, setPlan] = useState<string | null>(null);
   const [employeePhotoUrl, setEmployeePhotoUrl] = useState<string | null>(null);
   const [priceCalculatorUrl, setPriceCalculatorUrl] = useState<string | null>(null);
@@ -46,14 +47,20 @@ export function AdminNav() {
       api.get("/tenant/subscription").then((res) => {
         setPlan(res.data?.data?.plan ?? null);
       }).catch(() => {});
-      // Branchenfunktionen (API Configuration/IndustryFeatures.cs): only extras of this studio's
-      // industry come back, each with whether the plan includes it.
-      api.get("/tenant/industry-features").then((res) => {
-        const list = (res.data?.features ?? []) as { key: string; available: boolean }[];
-        setIndustryFeatures(list.filter((f) => f.available).map((f) => f.key));
-      }).catch(() => {});
     }
   }, [isTenantAdmin]);
+
+  // Branchenfunktionen (API Configuration/IndustryFeatures.cs): only extras of this studio's
+  // industry come back, each with whether the plan includes it. Loaded for every role — barbers
+  // (employees) need the walk-in list too.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    api.get("/tenant/industry-features").then((res) => {
+      const list = (res.data?.features ?? []) as { key: string; available: boolean; active: boolean }[];
+      setIndustryFeatures(list.filter((f) => f.available).map((f) => f.key));
+      setActiveIndustryFeatures(list.filter((f) => f.active).map((f) => f.key));
+    }).catch(() => {});
+  }, [isAuthenticated]);
 
   // "Preisrechner" — external URL set by a SuperAdmin per studio. Mirrors
   // Configuration/PriceCalculatorGate.cs (Professional + Agency only); the backend re-checks the
@@ -114,6 +121,9 @@ export function AdminNav() {
 
   // NiSV-Dokumentation: Beauty extra (industry + plan come from the central list in the API).
   const showNisv = industryFeatures?.includes("nisv") ?? false;
+  // Barbershop: walk-in list — admins see it to switch it on; staff once it is active.
+  const showWalkIn = industryFeatures?.includes("walk_in") ?? false;
+  const walkInActive = activeIndustryFeatures.includes("walk_in");
 
   // Mirrors Configuration/RecallGate.cs: "Kunden erinnern" from Professional up (plus Trial).
   const showReminders = plan != null && ["Trial", "Professional", "Agency"].includes(plan);
@@ -147,6 +157,7 @@ export function AdminNav() {
         { href: "/admin/calendar",           label: t.admin.myCalendar,   icon: Calendar },
         { href: "/admin/bookings",           label: t.admin.bookings,     icon: BookOpen },
         { href: "/admin/blocked-slots",      label: t.admin.absences,     icon: Ban },
+        ...(walkInActive ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),
         { href: "/admin/employee-notes",     label: t.admin.noteToAdmin,  icon: MessageSquare },
       ],
     },
@@ -161,6 +172,7 @@ export function AdminNav() {
         { href: "/admin/bookings",     label: t.admin.bookings,  icon: BookOpen },
         { href: "/admin/waitlist",     label: t.admin.waitlist,  icon: ClipboardList },
         { href: "/admin/customers",    label: t.admin.customers, icon: Users },
+        ...(showWalkIn ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),
         ...(showReminders ? [{ href: "/admin/reminders", label: "Kunden erinnern", icon: BellRing }] : []),
       ],
     },

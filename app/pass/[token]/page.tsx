@@ -125,6 +125,16 @@ function PassInner() {
               ))}
             </div>
           )}
+          {data.asUsual && (
+            <a
+              href={data.asUsual.path}
+              className="mt-4 block w-full text-center rounded-xl py-3 text-sm font-semibold border-2"
+              style={{ borderColor: color, color }}
+              data-testid="pass-as-usual"
+            >
+              Wie immer buchen: {data.asUsual.serviceName}{data.asUsual.employeeName ? ` bei ${data.asUsual.employeeName}` : ""}
+            </a>
+          )}
           {data.studio.bookingPath && (
             <a
               href={data.studio.bookingPath}
