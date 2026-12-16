@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { InspirationPanel } from "@/components/admin/bookings/InspirationPanel";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
@@ -724,6 +725,9 @@ const handleCreateManualBooking = async () => {
 
                       {/* Farbkartei (nur Friseure) */}
                       <ColorRecordPanel bookingId={selectedEvent.resource.id} />
+
+                      {/* Nails: Inspirationsfotos der Kundin */}
+                      <InspirationPanel bookingId={selectedEvent.resource.id} />
 
                       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
                         <p className="font-semibold text-[#1E1E1E] mb-3">{t.admin.calendarPage.updateStatus}</p>

@@ -44,6 +44,8 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
   const [enabled, setEnabled] = useState(false);
   const [records, setRecords] = useState<ColorRecord[] | null>(null);
   const [techniques, setTechniques] = useState<string[]>([]);
+  // Nail studios use the same card as a Design-Kartei (colours, shape/length) — no developer/processing fields.
+  const [isNail, setIsNail] = useState(false);
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,7 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
       const data = bookingId ? await colorRecordsApi.forBooking(bookingId) : await colorRecordsApi.forCustomer(customerId!);
       setRecords(data.records);
       setTechniques(data.techniques);
+      setIsNail(data.kind === "Nail");
     } catch {
       setEnabled(false);
     }
@@ -117,18 +120,18 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
     <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20 space-y-3">
       {dialog}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5"><Palette size={14} className="text-[#6355E4]" /> Farbkartei</h3>
+        <h3 className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5"><Palette size={14} className="text-[#6355E4]" /> {isNail ? "Design-Kartei" : "Farbkartei"}</h3>
         {!editing && (
           <div className="flex gap-2">
             {last && (
               <button type="button" onClick={() => setEditing({ id: null, draft: fromRecord(last, false) })}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6355E4] text-white hover:bg-[#5145c9]">
-                <Copy size={12} /> Letzte Rezeptur übernehmen
+                <Copy size={12} /> {isNail ? "Letztes Design übernehmen" : "Letzte Rezeptur übernehmen"}
               </button>
             )}
             <button type="button" onClick={() => setEditing({ id: null, draft: emptyDraft() })}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#ECEBF2] bg-white text-[#6355E4] hover:bg-[#F6F5FA]">
-              <Plus size={12} /> Neue Rezeptur
+              <Plus size={12} /> {isNail ? "Neues Design" : "Neue Rezeptur"}
             </button>
           </div>
         )}
@@ -149,22 +152,22 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
               </select>
             </label>
             <label className={labelCls}>Marke / Serie
-              <input value={editing.draft.brand ?? ""} onChange={(e) => set({ brand: e.target.value })} maxLength={100} className={inputCls} placeholder="z. B. Wella Koleston" />
+              <input value={editing.draft.brand ?? ""} onChange={(e) => set({ brand: e.target.value })} maxLength={100} className={inputCls} placeholder={isNail ? "z. B. LCN, Gelish" : "z. B. Wella Koleston"} />
             </label>
-            <label className={labelCls}>Bereich
-              <input value={editing.draft.area ?? ""} onChange={(e) => set({ area: e.target.value })} maxLength={100} className={inputCls} placeholder="z. B. Ansatz" />
+            <label className={labelCls}>{isNail ? "Form & Länge" : "Bereich"}
+              <input value={editing.draft.area ?? ""} onChange={(e) => set({ area: e.target.value })} maxLength={100} className={inputCls} placeholder={isNail ? "z. B. Mandel, mittel" : "z. B. Ansatz"} />
             </label>
           </div>
 
           <div>
-            <p className={labelCls}>Nuancen & Mengen</p>
+            <p className={labelCls}>{isNail ? "Farben" : "Nuancen & Mengen"}</p>
             <div className="space-y-1.5 mt-1">
               {editing.draft.components.map((c, i) => (
                 <div key={i} className="flex gap-2 items-center">
                   <input value={c.shade} onChange={(e) => set({ components: editing.draft.components.map((x, j) => (j === i ? { ...x, shade: e.target.value } : x)) })}
-                    maxLength={50} placeholder="Nuance, z. B. 7/1" className="flex-1 border border-[#ECEBF2] rounded-lg px-2.5 py-1.5 text-sm" />
+                    maxLength={50} placeholder={isNail ? "Farbe / Nr., z. B. Nude 12" : "Nuance, z. B. 7/1"} className="flex-1 border border-[#ECEBF2] rounded-lg px-2.5 py-1.5 text-sm" />
                   <input value={c.amount ?? ""} onChange={(e) => set({ components: editing.draft.components.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)) })}
-                    maxLength={30} placeholder="Menge, z. B. 30 g" className="w-32 border border-[#ECEBF2] rounded-lg px-2.5 py-1.5 text-sm" />
+                    maxLength={30} placeholder={isNail ? "wo, z. B. Akzentnagel" : "Menge, z. B. 30 g"} className="w-32 border border-[#ECEBF2] rounded-lg px-2.5 py-1.5 text-sm" />
                   {editing.draft.components.length > 1 && (
                     <button type="button" title="Entfernen" onClick={() => set({ components: editing.draft.components.filter((_, j) => j !== i) })}
                       className="p-1 text-gb-textSecondary hover:text-red-600"><X size={14} /></button>
@@ -173,12 +176,12 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
               ))}
               {editing.draft.components.length < 10 && (
                 <button type="button" onClick={() => set({ components: [...editing.draft.components, { shade: "", amount: "" }] })}
-                  className="text-xs font-semibold text-[#6355E4] hover:underline">+ Nuance hinzufügen</button>
+                  className="text-xs font-semibold text-[#6355E4] hover:underline">{isNail ? "+ Farbe hinzufügen" : "+ Nuance hinzufügen"}</button>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {!isNail && <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <label className={labelCls}>Oxidant
               <input value={editing.draft.developer ?? ""} onChange={(e) => set({ developer: e.target.value })} maxLength={30} className={inputCls} placeholder="z. B. 6 %" />
             </label>
@@ -194,9 +197,9 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
             <label className={labelCls}>Zielfarbe
               <input value={editing.draft.targetShade ?? ""} onChange={(e) => set({ targetShade: e.target.value })} maxLength={100} className={inputCls} />
             </label>
-          </div>
+          </div>}
           <label className={labelCls}>Ergebnis
-            <input value={editing.draft.result ?? ""} onChange={(e) => set({ result: e.target.value })} maxLength={1000} className={inputCls} placeholder="z. B. gleichmäßig, Grau gut abgedeckt" />
+            <input value={editing.draft.result ?? ""} onChange={(e) => set({ result: e.target.value })} maxLength={1000} className={inputCls} placeholder={isNail ? "z. B. hält gut, Nagelbett empfindlich" : "z. B. gleichmäßig, Grau gut abgedeckt"} />
           </label>
           <label className={labelCls}>Notiz
             <input value={editing.draft.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} maxLength={1000} className={inputCls} placeholder="z. B. nächstes Mal 5 Min. länger einwirken" />
@@ -211,7 +214,7 @@ export function ColorRecordPanel({ customerId, bookingId }: { customerId?: strin
         </div>
       )}
 
-      {records.length === 0 && !editing && <p className="text-xs text-gb-textSecondary">Noch keine Rezeptur gespeichert.</p>}
+      {records.length === 0 && !editing && <p className="text-xs text-gb-textSecondary">{isNail ? "Noch kein Design gespeichert." : "Noch keine Rezeptur gespeichert."}</p>}
 
       {visible.map((r, idx) => (
         <div key={r.id} className={`bg-white rounded-lg border p-3 ${idx === 0 ? "border-[#6355E4]/30" : "border-[#ECEBF2]/40"}`}>

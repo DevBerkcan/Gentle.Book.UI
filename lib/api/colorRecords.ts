@@ -26,7 +26,7 @@ export interface ColorRecord {
   updatedAt: string;
 }
 
-export interface ColorRecordList { techniques: string[]; records: ColorRecord[]; customerId?: string; bookingDate?: string }
+export interface ColorRecordList { kind?: 'Hairdresser' | 'Nail'; techniques: string[]; records: ColorRecord[]; customerId?: string; bookingDate?: string }
 
 export interface SaveColorRecordPayload {
   customerId?: string | null;
