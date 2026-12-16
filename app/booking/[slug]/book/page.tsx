@@ -11,6 +11,8 @@ import { LocationSelector } from "@/components/booking/LocationSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { ContactForm } from "@/components/booking/ContactForm";
 import { HairLengthDialog } from "@/components/booking/HairLengthDialog";
+import { HealthQuestionsDialog } from "@/components/booking/HealthQuestionsDialog";
+import { healthQuestionsApi, type HealthQuestion } from "@/lib/api/healthQuestions";
 import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
 
@@ -113,6 +115,11 @@ function BookingPageInner() {
   const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
   const [hairLength, setHairLength] = useState<HairLengthKey | null>(null);
   const [pendingLengthService, setPendingLengthService] = useState<Service | null>(null);
+  // Beauty: health questions per service (API HealthQuestionRules).
+  const [healthQuestions, setHealthQuestions] = useState<Record<string, HealthQuestion[]>>({});
+  const [studioPhone, setStudioPhone] = useState<string | null>(null);
+  const [pendingHealthService, setPendingHealthService] = useState<Service | null>(null);
+  const [healthAnswers, setHealthAnswers] = useState<Record<string, boolean> | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -230,6 +237,9 @@ function BookingPageInner() {
     hairLengthApi.getPublic(slug)
       .then((data) => setHairOptions(data.enabled ? data.services : {}))
       .catch(() => setHairOptions({}));
+    healthQuestionsApi.getPublic(slug)
+      .then((data) => { setHealthQuestions(data.enabled ? data.services : {}); setStudioPhone(data.phone); })
+      .catch(() => setHealthQuestions({}));
   }, [slug]);
 
   // The service as actually booked: price and duration of the chosen hair length.
@@ -263,6 +273,12 @@ function BookingPageInner() {
       setPendingLengthService(service);
       return;
     }
+    if (healthQuestions[service.id]?.length) {
+      // Beauty: answer the health questions first; any "Ja" → contact the studio instead.
+      setPendingHealthService(service);
+      return;
+    }
+    setHealthAnswers(null);
     setHairLength(null);
     setSelectedService(service);
     BookingEvents.serviceSelected(service.name, service.price);
@@ -375,6 +391,7 @@ function BookingPageInner() {
         referralCode,
         marketingConsent: remindersOptIn && marketingConsent,
         hairLength: hairLength ?? undefined,
+        healthAnswers: healthAnswers ?? undefined,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -682,6 +699,24 @@ function BookingPageInner() {
           </AnimatePresence>
           )}
         </div>
+
+        {pendingHealthService && healthQuestions[pendingHealthService.id] && (
+          <HealthQuestionsDialog
+            serviceName={pendingHealthService.name}
+            questions={healthQuestions[pendingHealthService.id]}
+            phone={studioPhone}
+            primaryColor={primaryColor}
+            onConfirm={(answers) => {
+              const service = pendingHealthService;
+              setPendingHealthService(null);
+              setHealthAnswers(answers);
+              setHairLength(null);
+              setSelectedService(service);
+              BookingEvents.serviceSelected(service.name, service.price);
+            }}
+            onCancel={() => setPendingHealthService(null)}
+          />
+        )}
 
         {pendingLengthService && hairOptions[pendingLengthService.id] && (
           <HairLengthDialog

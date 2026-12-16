@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { HealthQuestionsCard } from "@/components/admin/services/HealthQuestionsCard";
 import { FollowUpRuleCard } from "@/components/admin/services/FollowUpRuleCard";
 import { MinIntervalSettingsCard } from "@/components/admin/services/MinIntervalSettingsCard";
 import { HairLengthSettingsCard } from "@/components/admin/services/HairLengthSettingsCard";
@@ -783,6 +784,9 @@ export default function AdminServicesPage() {
 
                 {/* Nails: Auffüll-Regel */}
                 <FollowUpRuleCard />
+
+                {/* Beauty: Gesundheitsfragen vor der Buchung */}
+                <HealthQuestionsCard />
 
                 {/* View Tabs */}
                 <div className="flex gap-2 mb-6">

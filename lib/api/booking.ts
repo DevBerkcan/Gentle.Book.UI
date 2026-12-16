@@ -104,6 +104,8 @@ export interface CreateBookingRequest {
   marketingConsent?: boolean;
   /** Friseur: chosen hair length for services priced by length. */
   hairLength?: string;
+  /** Beauty: answers to the service's health questions (only checked server-side, not stored). */
+  healthAnswers?: Record<string, boolean>;
 }
 
 export interface BookingResponse {
