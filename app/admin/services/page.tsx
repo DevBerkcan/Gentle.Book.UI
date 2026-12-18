@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { ResourcesCard } from "@/components/admin/services/ResourcesCard";
+import { ServiceExtrasCard } from "@/components/admin/services/ServiceExtrasCard";
+import { HealthQuestionsCard } from "@/components/admin/services/HealthQuestionsCard";
+import { FollowUpRuleCard } from "@/components/admin/services/FollowUpRuleCard";
 import { MinIntervalSettingsCard } from "@/components/admin/services/MinIntervalSettingsCard";
 import { HairLengthSettingsCard } from "@/components/admin/services/HairLengthSettingsCard";
 import { motion, AnimatePresence } from "framer-motion";
@@ -779,6 +783,18 @@ export default function AdminServicesPage() {
 
                 {/* Beauty: Mindestabstand zwischen Behandlungen */}
                 <MinIntervalSettingsCard />
+
+                {/* Nails: Auffüll-Regel */}
+                <FollowUpRuleCard />
+
+                {/* Beauty: Gesundheitsfragen vor der Buchung */}
+                <HealthQuestionsCard />
+
+                {/* Alle Branchen: Mindestalter & Pflegehinweise */}
+                <ServiceExtrasCard />
+
+                {/* Massage/Beauty/Physio: Räume & Liegen, Partnermassage */}
+                <ResourcesCard />
 
                 {/* View Tabs */}
                 <div className="flex gap-2 mb-6">

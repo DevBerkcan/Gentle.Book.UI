@@ -4,6 +4,8 @@
 import api from './client';
 
 export interface StudioPassData {
+  /** "Wie immer" buchen: last completed service (+ same person) as a ready booking link. */
+  asUsual?: { serviceName: string; employeeName: string | null; path: string } | null;
   studio: {
     name: string;
     slug: string;

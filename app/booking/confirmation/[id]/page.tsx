@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InspirationUpload } from "@/components/booking/InspirationUpload";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -277,6 +278,11 @@ export default function ConfirmationPage({ params }: { params: { id: string } })
                 <p className="text-sm text-gray-600">
                   Eine Bestätigung wurde an <strong className="text-gray-800">{booking.customer.email}</strong> gesendet.
                 </p>
+              </motion.div>
+
+              {/* Nails: Inspirationsfotos direkt nach der Buchung */}
+              <motion.div variants={slideUp}>
+                <InspirationUpload bookingId={params.id} color={primary} />
               </motion.div>
 
               {/* Intake form (Agency) */}

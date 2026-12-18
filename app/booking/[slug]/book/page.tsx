@@ -11,6 +11,10 @@ import { LocationSelector } from "@/components/booking/LocationSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { ContactForm } from "@/components/booking/ContactForm";
 import { HairLengthDialog } from "@/components/booking/HairLengthDialog";
+import { HealthQuestionsDialog } from "@/components/booking/HealthQuestionsDialog";
+import { healthQuestionsApi, type HealthQuestion } from "@/lib/api/healthQuestions";
+import { serviceExtrasApi } from "@/lib/api/serviceExtras";
+import { bookingRequestsApi } from "@/lib/api/bookingRequests";
 import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
 
@@ -113,6 +117,16 @@ function BookingPageInner() {
   const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
   const [hairLength, setHairLength] = useState<HairLengthKey | null>(null);
   const [pendingLengthService, setPendingLengthService] = useState<Service | null>(null);
+  // Beauty: health questions per service (API HealthQuestionRules).
+  const [healthQuestions, setHealthQuestions] = useState<Record<string, HealthQuestion[]>>({});
+  const [studioPhone, setStudioPhone] = useState<string | null>(null);
+  const [pendingHealthService, setPendingHealthService] = useState<Service | null>(null);
+  const [healthAnswers, setHealthAnswers] = useState<Record<string, boolean> | null>(null);
+  // Minimum age per service (e.g. tattoos 18+), confirmed in the contact step.
+  const [minimumAges, setMinimumAges] = useState<Record<string, number>>({});
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Tattoo: "Anfrage stellen" instead of booking directly.
+  const [requestsEnabled, setRequestsEnabled] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -230,6 +244,13 @@ function BookingPageInner() {
     hairLengthApi.getPublic(slug)
       .then((data) => setHairOptions(data.enabled ? data.services : {}))
       .catch(() => setHairOptions({}));
+    bookingRequestsApi.publicInfo(slug).then((d) => setRequestsEnabled(d.enabled)).catch(() => setRequestsEnabled(false));
+    serviceExtrasApi.getPublic(slug)
+      .then((data) => setMinimumAges(data.minimumAge ?? {}))
+      .catch(() => setMinimumAges({}));
+    healthQuestionsApi.getPublic(slug)
+      .then((data) => { setHealthQuestions(data.enabled ? data.services : {}); setStudioPhone(data.phone); })
+      .catch(() => setHealthQuestions({}));
   }, [slug]);
 
   // The service as actually booked: price and duration of the chosen hair length.
@@ -263,6 +284,12 @@ function BookingPageInner() {
       setPendingLengthService(service);
       return;
     }
+    if (healthQuestions[service.id]?.length) {
+      // Beauty: answer the health questions first; any "Ja" → contact the studio instead.
+      setPendingHealthService(service);
+      return;
+    }
+    setHealthAnswers(null);
     setHairLength(null);
     setSelectedService(service);
     BookingEvents.serviceSelected(service.name, service.price);
@@ -303,6 +330,17 @@ function BookingPageInner() {
     const time = params.get("time");
     const employeeId = params.get("employeeId");
     if (!token || !date || !time) {
+      // "Wie immer" from the Studio-Pass: same person as last time → straight to the date picker.
+      if (employeeId && !hairOptions[match.id]?.length && !healthQuestions[match.id]?.length) {
+        getEmployeesByService(match.id, slug)
+          .then((employees) => {
+            const employee = employees.find((e) => e.id === employeeId);
+            if (employee) { setSelectedEmployee(employee); setCurrentStep(3 + stepOffset); }
+            else setCurrentStep(2 + stepOffset);
+          })
+          .catch(() => setCurrentStep(2 + stepOffset));
+        return;
+      }
       setCurrentStep(2 + stepOffset);
       return;
     }
@@ -348,6 +386,10 @@ function BookingPageInner() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (selectedService && minimumAges[selectedService.id] && !ageConfirmed) {
+      setError(`Bitte bestätige, dass du mindestens ${minimumAges[selectedService.id]} Jahre alt bist.`);
+      return;
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!customerInfo.firstName.trim() || !customerInfo.lastName.trim() ||
         !customerInfo.email.trim() || !customerInfo.phone.trim()) {
@@ -375,6 +417,8 @@ function BookingPageInner() {
         referralCode,
         marketingConsent: remindersOptIn && marketingConsent,
         hairLength: hairLength ?? undefined,
+        healthAnswers: healthAnswers ?? undefined,
+        ageConfirmed,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -603,6 +647,13 @@ function BookingPageInner() {
             )}
             {currentStep === 1 + stepOffset && (
               <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                {requestsEnabled && (
+                  <a href={`/booking/${slug}/anfrage`} className="mb-4 flex items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-sm"
+                    style={{ borderColor: primaryColor, color: primaryColor }}>
+                    <span><span className="font-semibold">Eigene Tattoo-Idee?</span> Schick uns eine Anfrage mit Referenzbildern.</span>
+                    <span className="font-semibold whitespace-nowrap">Anfrage stellen →</span>
+                  </a>
+                )}
                 <ServiceSelector
                   services={services}
                   selectedService={effectiveService}
@@ -676,12 +727,33 @@ function BookingPageInner() {
                   marketingConsent={marketingConsent}
                   onMarketingConsentChange={remindersOptIn ? setMarketingConsent : undefined}
                   studioName={tenantName}
+                  minimumAge={selectedService ? minimumAges[selectedService.id] ?? null : null}
+                  ageConfirmed={ageConfirmed}
+                  onAgeConfirmedChange={setAgeConfirmed}
                 />
               </motion.div>
             )}
           </AnimatePresence>
           )}
         </div>
+
+        {pendingHealthService && healthQuestions[pendingHealthService.id] && (
+          <HealthQuestionsDialog
+            serviceName={pendingHealthService.name}
+            questions={healthQuestions[pendingHealthService.id]}
+            phone={studioPhone}
+            primaryColor={primaryColor}
+            onConfirm={(answers) => {
+              const service = pendingHealthService;
+              setPendingHealthService(null);
+              setHealthAnswers(answers);
+              setHairLength(null);
+              setSelectedService(service);
+              BookingEvents.serviceSelected(service.name, service.price);
+            }}
+            onCancel={() => setPendingHealthService(null)}
+          />
+        )}
 
         {pendingLengthService && hairOptions[pendingLengthService.id] && (
           <HairLengthDialog

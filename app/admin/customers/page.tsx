@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { PrescriptionsPanel } from "@/components/admin/customers/PrescriptionsPanel";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -841,6 +842,9 @@ export default function CustomersPage() {
 
                     {/* Kundenakte: Rhythmus, Einwilligung, alle Termine mit Behandlungsnotizen */}
                     <CustomerRecordPanel customerId={selectedCustomer.id} />
+
+                    {/* Verordnungen (nur Physio) */}
+                    <PrescriptionsPanel customerId={selectedCustomer.id} />
 
                     {/* Farbkartei (nur Friseure) */}
                     <ColorRecordPanel customerId={selectedCustomer.id} />

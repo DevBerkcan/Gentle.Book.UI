@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { InspirationPanel } from "@/components/admin/bookings/InspirationPanel";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
@@ -378,9 +379,9 @@ const handleCreateManualBooking = async () => {
     } catch (err: any) {
       // Beauty: minimum interval between treatments — admins may book anyway (e.g. a touch-up).
       const data = err?.response?.data;
-      if (err?.response?.status === 409 && data?.code === "min_interval" && data?.canOverride) {
+      if (err?.response?.status === 409 && data?.code && data?.canOverride) {
         const ok = await confirmDialog({
-          title: "Mindestabstand nicht eingehalten",
+          title: data.code === "follow_up" ? "Auffüll-Regel nicht eingehalten" : "Mindestabstand nicht eingehalten",
           message: `${data.message}\n\nTrotzdem buchen, z. B. für eine Nachbehandlung?`,
           confirmLabel: "Trotzdem buchen",
           variant: "warning",
@@ -724,6 +725,9 @@ const handleCreateManualBooking = async () => {
 
                       {/* Farbkartei (nur Friseure) */}
                       <ColorRecordPanel bookingId={selectedEvent.resource.id} />
+
+                      {/* Nails: Inspirationsfotos der Kundin */}
+                      <InspirationPanel bookingId={selectedEvent.resource.id} />
 
                       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
                         <p className="font-semibold text-[#1E1E1E] mb-3">{t.admin.calendarPage.updateStatus}</p>

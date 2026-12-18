@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { InspirationPanel } from "@/components/admin/bookings/InspirationPanel";
 import { HAIR_LENGTH_LABELS, type HairLengthKey } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { CustomerHistoryChip } from "@/components/admin/customers/CustomerHistoryChip";
@@ -914,6 +915,9 @@ export default function AdminBookingsPage() {
 
                       {/* Farbkartei (nur Friseure) */}
                       <ColorRecordPanel bookingId={selectedBookingDetails.id} />
+
+                      {/* Nails: Inspirationsfotos der Kundin */}
+                      <InspirationPanel bookingId={selectedBookingDetails.id} />
 
                       {/* Notes */}
                       {selectedBookingDetails.customerNotes && (
