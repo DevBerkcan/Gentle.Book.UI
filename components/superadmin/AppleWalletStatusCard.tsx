@@ -18,6 +18,43 @@ interface AppleWalletStatus {
   devices: number;
 }
 
+interface GoogleWalletStatus {
+  configured: boolean;
+  issuerId?: string;
+  serviceAccount?: string | null;
+  keyError?: string | null;
+  accessWorks?: boolean;
+  accessError?: string | null;
+  cards?: number;
+}
+
+export function GoogleWalletStatusCard() {
+  const [s, setS] = useState<GoogleWalletStatus | null>(null);
+
+  useEffect(() => {
+    api.get('/superadmin/wallet/google-status').then((r) => setS(r.data)).catch(() => {});
+  }, []);
+
+  if (!s) return null;
+  const ok = s.configured && s.accessWorks;
+
+  return (
+    <div className={`rounded-xl border p-5 text-sm ${ok ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white'}`} data-testid="google-wallet-status">
+      <p className="flex items-center gap-2 font-semibold text-gray-900"><Wallet size={16} /> Google Wallet</p>
+      {!s.configured ? (
+        <p className="mt-1 text-gray-600">Nicht eingerichtet – der Abschnitt „GoogleWallet“ fehlt in der Server-Konfiguration. Der Button ist für Kundinnen ausgeblendet.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-gray-700">
+          <li>Issuer-ID: {s.issuerId}</li>
+          <li className="break-all">Dienstkonto: {s.serviceAccount ?? <span className="text-red-700">{s.keyError}</span>}</li>
+          <li>Zugriff auf Google: {s.accessWorks ? 'funktioniert' : <span className="text-red-700">{s.accessError ?? s.keyError ?? 'nicht möglich'}</span>}</li>
+          <li>Karten: {s.cards ?? 0}</li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function AppleWalletStatusCard() {
   const [s, setS] = useState<AppleWalletStatus | null>(null);
 
