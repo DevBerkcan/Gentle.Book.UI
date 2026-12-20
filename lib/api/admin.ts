@@ -187,6 +187,12 @@ export const adminApi = {
     return data as AdminVoucher;
   },
 
+  /** Public Gutschein page with "In Wallet speichern" — to send to the (gift) recipient. */
+  async getVoucherWalletLink(id: string) {
+    const { data } = await api.post(`/admin/vouchers/${id}/wallet-link`);
+    return data as { url: string };
+  },
+
   async cancelVoucher(id: string) {
     const { data } = await api.post(`/admin/vouchers/${id}/cancel`);
     return data as { message: string };
