@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { InspirationPanel } from "@/components/admin/bookings/InspirationPanel";
+import { NoShowProtectionInfo } from "@/components/admin/bookings/NoShowProtectionInfo";
 import { HAIR_LENGTH_LABELS, type HairLengthKey } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { CustomerHistoryChip } from "@/components/admin/customers/CustomerHistoryChip";
@@ -20,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@nextui-org/react";
 import {
   Search, ChevronLeft, ChevronRight, Edit, Filter, X, Calendar, CheckCircle,
   Trash2, AlertTriangle, Plus, Clock, User, Phone, Mail, Ban, Scissors, ChevronRight as ChevronRightIcon,
-  Save, Check, Download, Send
+  Save, Check, Download, Send, CheckCircle2
 } from "lucide-react";
 import moment from "moment";
 
@@ -648,7 +649,7 @@ export default function AdminBookingsPage() {
       <div className="flex justify-between items-start mb-3">
         <div>
           <div className="font-mono text-xs font-semibold text-gb-textSecondary">{booking.bookingNumber}</div>
-          <div className="font-semibold text-[#1E1E1E] mt-0.5 flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} /></div>
+          <div className="font-semibold text-[#1E1E1E] mt-0.5 flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
           {booking.bookingContactName && (
             <div className="text-xs text-gb-textSecondary italic">
               {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}
@@ -906,6 +907,12 @@ export default function AdminBookingsPage() {
                           {getStatusLabel(selectedBookingDetails.status)}
                         </Chip>
                       </div>
+
+                      {/* No-Show-Schutz: "Kommt", bestätigte Ausfallregel, Nichterscheinen bestätigen */}
+                      <NoShowProtectionInfo
+                        booking={selectedBookingDetails}
+                        onChanged={(b) => { setSelectedBookingDetails(b); loadBookings(); }}
+                      />
 
                       {/* Intake form answers (Agency) */}
                       <IntakeFormAnswersPanel bookingId={selectedBookingDetails.id} />
@@ -1179,7 +1186,7 @@ export default function AdminBookingsPage() {
                             <div className="text-xs text-gb-textSecondary">{booking.startTime} – {booking.endTime}</div>
                           </td>
                           <td className="px-5 py-4">
-                            <div className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} /></div>
+                            <div className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
                             {booking.bookingContactName && (
                               <div className="text-xs text-gb-textSecondary italic">
                                 {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}

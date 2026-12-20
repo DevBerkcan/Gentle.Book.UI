@@ -125,6 +125,9 @@ function BookingPageInner() {
   // Minimum age per service (e.g. tattoos 18+), confirmed in the contact step.
   const [minimumAges, setMinimumAges] = useState<Record<string, number>>({});
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // No-Show-Schutz: the studio's cancellation / no-show rule to tick (null = no checkbox).
+  const [requiredPolicy, setRequiredPolicy] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
   // Tattoo: "Anfrage stellen" instead of booking directly.
   const [requestsEnabled, setRequestsEnabled] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -186,6 +189,7 @@ function BookingPageInner() {
         if (info.address) setTenantAddress(info.address);
         if (info.privacyUrl) setTenantPrivacyUrl(info.privacyUrl);
         setRemindersOptIn(info.remindersOptIn === true);
+        setRequiredPolicy(typeof info.requiredPolicy === 'string' && info.requiredPolicy ? info.requiredPolicy : null);
         try {
           const cfg = typeof info.linktreeConfig === 'string'
             ? JSON.parse(info.linktreeConfig)
@@ -390,6 +394,10 @@ function BookingPageInner() {
       setError(`Bitte bestätige, dass du mindestens ${minimumAges[selectedService.id]} Jahre alt bist.`);
       return;
     }
+    if (requiredPolicy && !policyAccepted) {
+      setError('Bitte bestätige die Storno- und Ausfallregel des Studios.');
+      return;
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!customerInfo.firstName.trim() || !customerInfo.lastName.trim() ||
         !customerInfo.email.trim() || !customerInfo.phone.trim()) {
@@ -419,6 +427,7 @@ function BookingPageInner() {
         hairLength: hairLength ?? undefined,
         healthAnswers: healthAnswers ?? undefined,
         ageConfirmed,
+        policyAccepted: requiredPolicy ? policyAccepted : undefined,
       }, slug);
       BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
@@ -730,6 +739,9 @@ function BookingPageInner() {
                   minimumAge={selectedService ? minimumAges[selectedService.id] ?? null : null}
                   ageConfirmed={ageConfirmed}
                   onAgeConfirmedChange={setAgeConfirmed}
+                  requiredPolicy={requiredPolicy}
+                  policyAccepted={policyAccepted}
+                  onPolicyAcceptedChange={setPolicyAccepted}
                 />
               </motion.div>
             )}

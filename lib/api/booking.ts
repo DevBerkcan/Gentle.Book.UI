@@ -108,6 +108,8 @@ export interface CreateBookingRequest {
   healthAnswers?: Record<string, boolean>;
   /** Confirms the service's minimum age (e.g. 18 for tattoos). */
   ageConfirmed?: boolean;
+  /** No-Show-Schutz: the studio's cancellation / no-show rule was ticked. */
+  policyAccepted?: boolean;
 }
 
 export interface BookingResponse {

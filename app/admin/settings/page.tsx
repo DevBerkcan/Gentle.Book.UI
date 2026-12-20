@@ -23,6 +23,7 @@ import { ReferralSection } from '@/components/admin/settings/ReferralSection';
 import { SupportAccessSection } from '@/components/admin/settings/SupportAccessSection';
 import { DictationSettingsSection } from '@/components/admin/settings/DictationSettingsSection';
 import { RecordSummarySettingsSection } from '@/components/admin/settings/RecordSummarySettingsSection';
+import { NoShowProtectionSection } from '@/components/admin/settings/NoShowProtectionSection';
 import { SettingsNav, type SettingsNavItem } from '@/components/admin/settings/SettingsNav';
 import { useTranslation, fillTemplate } from '@/lib/i18n/LanguageContext';
 import type { Translations } from '@/lib/i18n/translations';
@@ -68,6 +69,7 @@ function getSettingsNavItems(t: Translations, isTenantAdmin: boolean): SettingsN
     { id: 'section-legal', label: s.legalLinks },
     { id: 'section-colors', label: s.colors },
     { id: 'section-booking', label: s.bookingSettings },
+    { id: 'section-no-show', label: 'Schutz vor Nichterscheinen' },
     { id: 'section-hours', label: s.openingHours },
     { id: 'section-password', label: s.changePassword },
     ...(isTenantAdmin ? [{ id: 'section-support-access', label: s.supportAccessTitle }] : []),
@@ -225,6 +227,8 @@ export default function AdminSettingsPage() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Remount the No-Show-Schutz card after saving so its rule preview reflects the new policy.
+  const [protectionKey, setProtectionKey] = useState(0);
   const [error, setError] = useState('');
   const [locations, setLocations] = useState<BusinessLocation[]>([]);
   const [locationForm, setLocationForm] = useState<BusinessLocationInput>(() => emptyLocation());
@@ -451,6 +455,7 @@ export default function AdminSettingsPage() {
       };
       await api.put('/tenant/settings', normalizedSettings);
       setSettings(normalizedSettings);
+      setProtectionKey((k) => k + 1);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err: any) {
@@ -1097,6 +1102,8 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           </SectionCard>
+
+          {!isEmployee && <NoShowProtectionSection key={protectionKey} />}
 
           {/* ── Öffnungszeiten ── */}
           <SectionCard

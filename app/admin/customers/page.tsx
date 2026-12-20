@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { PrescriptionsPanel } from "@/components/admin/customers/PrescriptionsPanel";
+import { NoShowBlockPanel } from "@/components/admin/customers/NoShowBlockPanel";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -839,6 +840,9 @@ export default function CustomersPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* No-Show-Schutz: Sperre der Online-Buchung */}
+                    <NoShowBlockPanel customerId={selectedCustomer.id} />
 
                     {/* Kundenakte: Rhythmus, Einwilligung, alle Termine mit Behandlungsnotizen */}
                     <CustomerRecordPanel customerId={selectedCustomer.id} />
