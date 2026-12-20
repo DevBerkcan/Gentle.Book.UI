@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Ticket, TrendingUp, AlertTriangle, Plus, X, Loader2, Search, Ban, Download } from "lucide-react";
+import { Ticket, TrendingUp, AlertTriangle, Plus, X, Loader2, Search, Ban, Download, Wallet, Copy, Check, Share2 } from "lucide-react";
+import QRCodeSVG from "react-qr-code";
+import { copyToClipboard } from "@/lib/api/treatmentPackages";
 import { adminApi, getVoucherPdfUrl, type AdminVoucher } from "@/lib/api/admin";
 import { customersApi, type CustomerListItem } from "@/lib/api/customers";
 import { getAccessToken } from "@/lib/auth/storage";
@@ -48,6 +50,8 @@ export default function AdminVouchersPage() {
   const [issueError, setIssueError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const [walletLink, setWalletLink] = useState<{ code: string; url: string } | null>(null);
+  const [walletCopied, setWalletCopied] = useState(false);
 
   useEffect(() => { load(); }, []);
 
@@ -119,6 +123,31 @@ export default function AdminVouchersPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function handleWalletLink(voucher: AdminVoucher) {
+    setBusyId(voucher.id);
+    try {
+      const { url } = await adminApi.getVoucherWalletLink(voucher.id);
+      setWalletCopied(false);
+      setWalletLink({ code: voucher.code, url });
+    } catch {
+      alert(s.walletLinkFailed);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function copyWalletLink() {
+    if (walletLink && await copyToClipboard(walletLink.url)) {
+      setWalletCopied(true);
+      setTimeout(() => setWalletCopied(false), 2000);
+    }
+  }
+
+  async function shareWalletLink() {
+    if (!walletLink) return;
+    try { await navigator.share({ title: s.walletLinkTitle, url: walletLink.url }); } catch { /* dismissed */ }
   }
 
   async function handleDownloadPdf(voucher: AdminVoucher) {
@@ -325,7 +354,17 @@ export default function AdminVouchersPage() {
                           : fillTemplate(s.sessionsRemainingTemplate, { remaining: v.remainingSessions ?? 0, initial: v.initialSessions ?? 0 })}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 flex-shrink-0">
+                    <div className="flex items-center gap-1 flex-shrink-0 flex-wrap justify-end">
+                      {v.status === "Active" && (
+                        <button
+                          onClick={() => handleWalletLink(v)}
+                          disabled={busyId === v.id}
+                          data-testid="voucher-wallet-link"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#6355E4] hover:bg-[#EEEBFC] px-2.5 py-1.5 rounded-lg disabled:opacity-50"
+                        >
+                          <Wallet size={12} /> {s.walletLinkBtn}
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDownloadPdf(v)}
                         disabled={busyId === v.id}
@@ -350,6 +389,34 @@ export default function AdminVouchersPage() {
           )}
         </div>
       </div>
+      {walletLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => setWalletLink(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} data-testid="voucher-wallet-dialog">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[#111318]">{s.walletLinkTitle}</h3>
+                <p className="font-mono text-xs text-gb-textMuted mt-0.5">{walletLink.code}</p>
+              </div>
+              <button onClick={() => setWalletLink(null)} aria-label={t.cancel} className="p-1 rounded-lg hover:bg-[#F3F4F6]"><X size={16} /></button>
+            </div>
+            <div className="mt-4 flex justify-center rounded-xl bg-[#F7F7F8] p-4">
+              <QRCodeSVG value={walletLink.url} size={160} />
+            </div>
+            <p className="mt-3 text-xs text-gb-textMuted leading-relaxed">{s.walletLinkHint}</p>
+            <input readOnly value={walletLink.url} onFocus={(e) => e.currentTarget.select()} className={`${inputCls} mt-3 font-mono text-xs`} />
+            <div className="mt-3 flex gap-2">
+              <button onClick={copyWalletLink} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#6355E4] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#5446D6]">
+                {walletCopied ? <Check size={15} /> : <Copy size={15} />} {walletCopied ? s.walletLinkCopied : s.walletLinkCopy}
+              </button>
+              {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+                <button onClick={shareWalletLink} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-sm font-semibold text-[#374151] hover:bg-[#F7F7F8]">
+                  <Share2 size={15} /> {s.walletLinkShare}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {dialog}
     </div>
   );

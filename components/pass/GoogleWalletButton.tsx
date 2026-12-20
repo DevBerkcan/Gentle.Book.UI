@@ -14,7 +14,8 @@ function isAppleDevice() {
   return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 }
 
-export function GoogleWalletButton({ token, lang }: { token: string; lang: string }) {
+/** kind "voucher": the Gutschein pass from /gutschein/{token} instead of the Kundenkarte. */
+export function GoogleWalletButton({ token, lang, kind = "card" }: { token: string; lang: string; kind?: "card" | "voucher" }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function GoogleWalletButton({ token, lang }: { token: string; lang: strin
 
   return (
     <a
-      href={`${API}/wallet/google/save/${encodeURIComponent(token)}`}
+      href={`${API}/wallet/google/${kind === "voucher" ? "voucher" : "save"}/${encodeURIComponent(token)}`}
       data-testid="pass-google-wallet"
       className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#1F1F1F] text-white py-3 text-sm font-semibold shadow-sm active:opacity-80"
     >

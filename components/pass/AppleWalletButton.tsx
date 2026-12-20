@@ -15,7 +15,8 @@ function isAppleDevice() {
   return /iPhone|iPad|iPod|Macintosh/.test(ua);
 }
 
-export function AppleWalletButton({ token, lang }: { token: string; lang: string }) {
+/** kind "voucher": the Gutschein pass from /gutschein/{token} instead of the Kundenkarte. */
+export function AppleWalletButton({ token, lang, kind = "card" }: { token: string; lang: string; kind?: "card" | "voucher" }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function AppleWalletButton({ token, lang }: { token: string; lang: string
 
   return (
     <a
-      href={`${API}/wallet/apple/card/${encodeURIComponent(token)}`}
+      href={`${API}/wallet/apple/${kind === "voucher" ? "voucher" : "card"}/${encodeURIComponent(token)}`}
       data-testid="pass-apple-wallet"
       className="flex items-center justify-center gap-2 w-full rounded-xl bg-black text-white py-3 text-sm font-semibold shadow-sm active:opacity-80"
     >
