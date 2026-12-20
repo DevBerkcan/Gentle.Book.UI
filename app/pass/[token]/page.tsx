@@ -15,6 +15,7 @@ import { LanguageProvider, useTranslation, fillTemplate } from "@/lib/i18n/Langu
 import { getStudioPass, type StudioPassData } from "@/lib/api/studioPass";
 import { copyToClipboard } from "@/lib/api/treatmentPackages";
 import { resolveLogoUrl } from "@/lib/utils/logo";
+import { AppleWalletButton } from "@/components/pass/AppleWalletButton";
 
 export default function StudioPassPage() {
   return (
@@ -97,6 +98,9 @@ function PassInner() {
       </div>
 
       <div className="max-w-md mx-auto px-4 -mt-10 space-y-4">
+        {/* Kundenkarte in Apple Wallet (only on Apple devices, only when set up) */}
+        <AppleWalletButton token={token} lang={lang} />
+
         {/* Next appointment */}
         <section className={card} data-testid="pass-next-appointment">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
