@@ -424,6 +424,12 @@ export interface BookingListItem {
   adminNotes?: string | null;
   /** Friseur: "Short" | "Medium" | "Long" when booked with length pricing. */
   hairLength?: string | null;
+  /** No-Show-Schutz: customer clicked "Ich komme" in the reminder email. */
+  attendanceConfirmedAt?: string | null;
+  /** The studio itself marked the no-show (only these count towards the online-booking block). */
+  noShowMarkedByStudio?: boolean;
+  /** Customer accepted the cancellation / no-show rule when booking online. */
+  policyAcceptedAt?: string | null;
 }
 
 export interface PagedResponse<T> {
