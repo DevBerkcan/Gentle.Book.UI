@@ -5,7 +5,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Wallet } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -29,14 +28,21 @@ export function AppleWalletButton({ token, lang, kind = "card" }: { token: strin
 
   if (!show) return null;
 
+  // Official "Zu Apple Wallet hinzufügen" badge (Add to Apple Wallet guidelines: unchanged artwork,
+  // localized, never smaller than recommended). Files from Apple's badge download (RGB SVG).
+  const de = lang !== "en";
   return (
     <a
       href={`${API}/wallet/apple/${kind === "voucher" ? "voucher" : "card"}/${encodeURIComponent(token)}`}
       data-testid="pass-apple-wallet"
-      className="flex items-center justify-center gap-2 w-full rounded-xl bg-black text-white py-3 text-sm font-semibold shadow-sm active:opacity-80"
+      className="flex justify-center active:opacity-80"
     >
-      <Wallet size={18} />
-      {lang === "en" ? "Add to Apple Wallet" : "Zu Apple Wallet hinzufügen"}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={de ? "/wallet/apple-wallet-de.svg" : "/wallet/apple-wallet-en.svg"}
+        alt={de ? "Zu Apple Wallet hinzufügen" : "Add to Apple Wallet"}
+        className="h-12 w-auto"
+      />
     </a>
   );
 }

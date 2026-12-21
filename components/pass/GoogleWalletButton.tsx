@@ -5,7 +5,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Wallet } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -28,14 +27,21 @@ export function GoogleWalletButton({ token, lang, kind = "card" }: { token: stri
 
   if (!show) return null;
 
+  // Official "Zu Google Wallet hinzufügen" button (Google Wallet brand guidelines: unchanged
+  // artwork, at least 48 px high, centered). Files from Google's add-to-wallet-svg.zip.
+  const de = lang !== "en";
   return (
     <a
       href={`${API}/wallet/google/${kind === "voucher" ? "voucher" : "save"}/${encodeURIComponent(token)}`}
       data-testid="pass-google-wallet"
-      className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#1F1F1F] text-white py-3 text-sm font-semibold shadow-sm active:opacity-80"
+      className="flex justify-center active:opacity-80"
     >
-      <Wallet size={18} />
-      {lang === "en" ? "Add to Google Wallet" : "Zu Google Wallet hinzufügen"}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={de ? "/wallet/google-wallet-de.svg" : "/wallet/google-wallet-en.svg"}
+        alt={de ? "Zu Google Wallet hinzufügen" : "Add to Google Wallet"}
+        className="h-12 w-auto max-w-full"
+      />
     </a>
   );
 }
