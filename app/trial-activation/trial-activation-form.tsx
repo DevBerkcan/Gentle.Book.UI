@@ -14,6 +14,9 @@ type ActivationDetails = {
   trialDurationDays: number;
   expiresAt: string;
   acceptedAt?: string | null;
+  /** Anmeldung über gentlebook.de: Der Test startet direkt mit der Bestätigung. */
+  selfService?: boolean;
+  systemId?: string;
   versions: { terms: string; privacy: string; dpa: string };
 };
 
@@ -40,6 +43,7 @@ export default function TrialActivationForm() {
   });
   const [status, setStatus] = useState<'loading' | 'ready' | 'submitting' | 'success' | 'accepted' | 'error'>('loading');
   const [message, setMessage] = useState('');
+  const [setupPath, setSetupPath] = useState('');
 
   useEffect(() => {
     if (!token || !API_BASE) {
@@ -55,7 +59,7 @@ export default function TrialActivationForm() {
         if (!response.ok) throw new Error(body.message ?? 'Freischaltungslink ungültig.');
         setDetails(body);
         if (body.acceptedAt) {
-          setMessage('Ihre Bestätigungen wurden bereits gespeichert. GentleBook prüft die Einrichtung und schaltet den Testzugang anschließend separat frei.');
+          if (!body.selfService) setMessage('Ihre Bestätigungen wurden bereits gespeichert. GentleBook prüft die Einrichtung und schaltet den Testzugang anschließend separat frei.');
           setStatus('accepted');
         } else {
           setStatus('ready');
@@ -87,6 +91,7 @@ export default function TrialActivationForm() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.message ?? 'Freischaltung fehlgeschlagen.');
       setMessage(body.message);
+      setSetupPath(body.setupPath ?? '');
       setStatus('success');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Freischaltung fehlgeschlagen.');
@@ -96,6 +101,31 @@ export default function TrialActivationForm() {
 
   if (status === 'loading') {
     return <main className="flex min-h-screen items-center justify-center bg-gray-50"><Loader2 className="animate-spin text-[#6355E4]" /></main>;
+  }
+
+  if (details?.selfService && (status === 'success' || status === 'accepted')) {
+    const started = status === 'success' && setupPath;
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-50 p-6">
+        <section className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">{started ? 'Ihr Test läuft' : 'Ihr Testzugang ist bereits freigeschaltet'}</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">
+            {started
+              ? `Das Buchungssystem für ${details.company} ist eingerichtet. Legen Sie jetzt Ihr Passwort fest, dann können Sie sich anmelden.`
+              : 'Melden Sie sich mit Ihrer E-Mail-Adresse an. Den Link zum Festlegen des Passworts haben Sie per E-Mail erhalten.'}
+          </p>
+          <dl className="mt-6 rounded-xl bg-gray-50 p-4 text-sm">
+            <dt className="text-gray-500">Ihre Buchungssystem-ID für den Login</dt>
+            <dd className="mt-1 break-all font-mono text-base font-semibold text-gray-900">{details.systemId}</dd>
+          </dl>
+          <a href={started ? setupPath : '/admin/login'} className="mt-6 flex w-full items-center justify-center rounded-xl bg-[#6355E4] px-5 py-3 font-semibold text-white hover:bg-[#5646D6]">
+            {started ? 'Passwort festlegen' : 'Zum Login'}
+          </a>
+          {started && <p className="mt-4 text-xs leading-5 text-gray-500">Alle Angaben schicken wir Ihnen auch per E-Mail an {details.contactEmail}.</p>}
+        </section>
+      </main>
+    );
   }
 
   if (status === 'success' || status === 'accepted') {
@@ -128,12 +158,12 @@ export default function TrialActivationForm() {
       <form onSubmit={submit} className="mx-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-9">
         <ShieldCheck className="h-10 w-10 text-[#6355E4]" />
         <h1 className="mt-4 text-2xl font-bold text-gray-900">GentleBook-Testzugang bestätigen</h1>
-        <p className="mt-2 text-sm leading-6 text-gray-600">Für <strong>{details.company}</strong> wurde GentleBook vorbereitet. Nach Ihrer Bestätigung prüft GentleBook die Einrichtung und gibt den 14-Tage-Test separat frei.</p>
+        <p className="mt-2 text-sm leading-6 text-gray-600">Für <strong>{details.company}</strong> wurde GentleBook vorbereitet. {details.selfService ? 'Mit Ihrer Bestätigung startet der 14-Tage-Test sofort.' : 'Nach Ihrer Bestätigung prüft GentleBook die Einrichtung und gibt den 14-Tage-Test separat frei.'}</p>
 
         <dl className="mt-6 grid gap-3 rounded-xl bg-gray-50 p-4 text-sm sm:grid-cols-2">
           <div><dt className="text-gray-500">Unternehmen</dt><dd className="font-semibold text-gray-900">{details.company}</dd></div>
           <div><dt className="text-gray-500">Kontakt</dt><dd className="font-semibold text-gray-900">{details.contactEmail}</dd></div>
-          <div><dt className="text-gray-500">Testdauer</dt><dd className="font-semibold text-gray-900">14 Tage ab Freischaltung</dd></div>
+          <div><dt className="text-gray-500">Testdauer</dt><dd className="font-semibold text-gray-900">{details.selfService ? '14 Tage ab Bestätigung' : '14 Tage ab Freischaltung'}</dd></div>
           <div><dt className="text-gray-500">Kostenpflichtige Verlängerung</dt><dd className="font-semibold text-gray-900">Keine automatische Verlängerung</dd></div>
         </dl>
 
@@ -160,7 +190,7 @@ export default function TrialActivationForm() {
 
         {message && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
         <button type="submit" disabled={!allConfirmed || !confirmingPersonName.trim() || status === 'submitting'} className="mt-6 flex w-full items-center justify-center rounded-xl bg-[#6355E4] px-5 py-3 font-semibold text-white hover:bg-[#5646D6] disabled:cursor-not-allowed disabled:opacity-40">
-          {status === 'submitting' ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Wird übermittelt…</> : 'Bestätigungen verbindlich übermitteln'}
+          {status === 'submitting' ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Wird übermittelt…</> : details.selfService ? 'Bestätigen und Test starten' : 'Bestätigungen verbindlich übermitteln'}
         </button>
       </form>
     </main>

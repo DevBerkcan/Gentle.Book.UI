@@ -8,6 +8,7 @@ export interface TenantListItem {
   slug: string;
   industryType: string;
   isActive: boolean;
+  source?: 'Manual' | 'Website';
   createdAt: string;
   companyName: string;
   logoUrl?: string;
@@ -24,6 +25,30 @@ export interface TenantListItem {
     currentPeriodEnd?: string | null;
     pastDueSince?: string | null;
   };
+}
+
+export interface WebsiteTrialItem {
+  id: string;
+  name: string;
+  slug: string;
+  industryType: string;
+  createdAt: string;
+  status: string;
+  plan: string;
+  trialEndsAt?: string | null;
+  contactName: string;
+  contactEmail?: string | null;
+  lastLoginAt?: string | null;
+}
+
+export interface WebsiteTrials {
+  total: number;
+  newThisWeek: number;
+  waiting: number;
+  inTrial: number;
+  paying: number;
+  ended: number;
+  items: WebsiteTrialItem[];
 }
 
 export interface CreateTenantPayload {
@@ -90,6 +115,12 @@ export const superAdminApi = {
   async getTenants(page = 1, pageSize = 20) {
     const { data } = await api.get('/superadmin/tenants', { params: { page, pageSize } });
     return data as { items: TenantListItem[]; totalCount: number; page: number; pageSize: number };
+  },
+
+  /** Trials started via the form on gentlebook.de. */
+  async getWebsiteTrials(limit = 100) {
+    const { data } = await api.get('/superadmin/website-trials', { params: { limit } });
+    return data as WebsiteTrials;
   },
 
   async getTenant(id: string) {

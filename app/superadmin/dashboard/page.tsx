@@ -5,9 +5,9 @@ import Link from 'next/link';
 import {
   Building2, Clock, CheckCircle, AlertCircle, Calendar, Plus,
   TrendingUp, Users, Mail, Activity, AlertTriangle, Zap, ArrowRight,
-  RefreshCw, XCircle, UserPlus, Bell, Euro, Sparkles,
+  RefreshCw, XCircle, UserPlus, Bell, Euro, Sparkles, Globe,
 } from 'lucide-react';
-import { superAdminApi, TenantListItem, ActivityItem, OverviewData, SubscriptionRequestItem, AtRiskDunningItem } from '@/lib/api/superadmin';
+import { superAdminApi, TenantListItem, ActivityItem, OverviewData, WebsiteTrials, SubscriptionRequestItem, AtRiskDunningItem } from '@/lib/api/superadmin';
 import { GlowingEffect } from '@/components/ui/glowing-effect';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { HelpTip } from '@/components/ui/help-tip';
@@ -59,6 +59,7 @@ export default function SuperAdminDashboard() {
   const [dunning,        setDunning]        = useState<AtRiskDunningItem[]>([]);
   const [aiUsage,        setAiUsage]        = useState<Awaited<ReturnType<typeof superAdminApi.getAiUsage>> | null>(null);
   const [pendingAiBudgetRequests, setPendingAiBudgetRequests] = useState<Awaited<ReturnType<typeof superAdminApi.getAiBudgetRequests>>['items']>([]);
+  const [websiteTrials,  setWebsiteTrials]  = useState<WebsiteTrials | null>(null);
   const [loading,        setLoading]        = useState(true);
   const [loadError,      setLoadError]      = useState<string | null>(null);
   const [planPrices,     setPlanPrices]     = useState<Record<string, number>>({});
@@ -67,7 +68,7 @@ export default function SuperAdminDashboard() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [s, t, a, ov, req, risk, ai, aiBudgetReq, pricing] = await Promise.all([
+      const [s, t, a, ov, req, risk, ai, aiBudgetReq, pricing, website] = await Promise.all([
         superAdminApi.getStats(),
         superAdminApi.getTenants(1, 100),
         superAdminApi.getActivity(20),
@@ -77,6 +78,7 @@ export default function SuperAdminDashboard() {
         superAdminApi.getAiUsage().catch(() => null),
         superAdminApi.getAiBudgetRequests('Pending').catch(() => ({ items: [], pendingCount: 0 })),
         superAdminApi.getPlanPricing().catch(() => []),
+        superAdminApi.getWebsiteTrials(3).catch(() => null),
       ]);
       setStats(s);
       setTenants(t.items);
@@ -84,6 +86,7 @@ export default function SuperAdminDashboard() {
       setOverview(ov);
       setPendingRequests(req.data);
       setDunning(risk.dunning);
+      setWebsiteTrials(website);
       setAiUsage(ai);
       setPendingAiBudgetRequests(aiBudgetReq.items);
       setPlanPrices(Object.fromEntries(pricing.map((p) => [p.plan, p.monthlyPrice])));
@@ -218,6 +221,44 @@ export default function SuperAdminDashboard() {
             </GlowingEffect>
           ))}
         </div>
+      )}
+
+      {/* ── Testzugänge über die Homepage ──────────────────────────────── */}
+      {!loading && websiteTrials && (
+        <Link
+          href="/superadmin/website-trials"
+          className="block bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:border-[#6355E4]/40 transition-colors"
+        >
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div className="flex items-center gap-3 flex-1 min-w-[16rem]">
+              <span className="w-10 h-10 rounded-lg bg-[#6355E4]/10 text-[#6355E4] flex items-center justify-center flex-shrink-0">
+                <Globe size={18} />
+              </span>
+              <div>
+                <h2 className="font-semibold text-gray-900 text-sm">Testzugänge über die Homepage</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {websiteTrials.items.length > 0
+                    ? `Zuletzt: ${websiteTrials.items.map(t => t.name).join(', ')}`
+                    : 'Noch keine Anmeldungen'}
+                </p>
+              </div>
+            </div>
+            <dl className="flex flex-wrap gap-6">
+              {([
+                ['Diese Woche', websiteTrials.newThisWeek],
+                ['Nicht bestätigt', websiteTrials.waiting],
+                ['Im Test', websiteTrials.inTrial],
+                ['Zahlend', websiteTrials.paying],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse">
+                  <dt className="text-xs text-gray-500">{label}</dt>
+                  <dd className="text-xl font-bold text-gray-900 leading-tight">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <ArrowRight size={16} className="text-gray-400" />
+          </div>
+        </Link>
       )}
 
       {/* ── Trial-Alarm ────────────────────────────────────────────────── */}

@@ -675,8 +675,9 @@ export default function TenantsPage() {
                   {/* Name + Branche */}
                   <td className="px-4 py-3">
                     <p className="font-semibold text-gray-900">{t.companyName || t.name}</p>
-                    <div className="mt-1">
+                    <div className="mt-1 flex flex-wrap gap-1">
                       <IndustryPill industry={t.industryType} />
+                      {t.source === 'Website' && <span className="inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">Homepage</span>}
                     </div>
                   </td>
 
