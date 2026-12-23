@@ -436,6 +436,8 @@ export interface BookingListItem {
   noShowMarkedByStudio?: boolean;
   /** Customer accepted the cancellation / no-show rule when booking online. */
   policyAcceptedAt?: string | null;
+  /** Wallet-Check-in: customer arrived at the studio. */
+  checkedInAt?: string | null;
 }
 
 export interface PagedResponse<T> {

@@ -11,7 +11,7 @@ import { Button } from '@nextui-org/button';
 import {
   Settings, Save, Building2, Phone, Globe, Palette, Lock,
   ImageIcon, Upload, Clock, AlertTriangle, Sliders, Trash2, CreditCard,
-  MapPin, Plus, Pencil, Star, X, ShieldCheck, UserPlus,
+  MapPin, Plus, Pencil, Star, X, ShieldCheck, UserPlus, CalendarArrowDown,
 } from 'lucide-react';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { Field } from '@/components/ui/field';
@@ -22,6 +22,7 @@ import { LoyaltySection } from '@/components/admin/settings/LoyaltySection';
 import { ReferralSection } from '@/components/admin/settings/ReferralSection';
 import { SupportAccessSection } from '@/components/admin/settings/SupportAccessSection';
 import { DictationSettingsSection } from '@/components/admin/settings/DictationSettingsSection';
+import { CalendarFeedPanel } from '@/components/admin/CalendarFeedPanel';
 import { RecordSummarySettingsSection } from '@/components/admin/settings/RecordSummarySettingsSection';
 import { NoShowProtectionSection } from '@/components/admin/settings/NoShowProtectionSection';
 import { SettingsNav, type SettingsNavItem } from '@/components/admin/settings/SettingsNav';
@@ -72,6 +73,7 @@ function getSettingsNavItems(t: Translations, isTenantAdmin: boolean): SettingsN
     { id: 'section-no-show', label: 'Schutz vor Nichterscheinen' },
     { id: 'section-hours', label: s.openingHours },
     { id: 'section-password', label: s.changePassword },
+    { id: 'section-calendar-feed', label: 'Kalender-Abo' },
     ...(isTenantAdmin ? [{ id: 'section-support-access', label: s.supportAccessTitle }] : []),
   ];
 }
@@ -1303,6 +1305,15 @@ export default function AdminSettingsPage() {
               </button>
             </SectionCard>
           </form>
+
+          <SectionCard
+            id="section-calendar-feed"
+            icon={<CalendarArrowDown size={15} className="text-white" />}
+            title="Kalender-Abo"
+            subtitle="Termine in Google Kalender, Apple Kalender oder Outlook sehen"
+          >
+            <CalendarFeedPanel />
+          </SectionCard>
 
           {!isEmployee && <RecordSummarySettingsSection />}
           {!isEmployee && <DictationSettingsSection />}
