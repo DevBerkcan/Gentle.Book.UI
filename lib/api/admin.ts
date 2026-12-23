@@ -187,6 +187,12 @@ export const adminApi = {
     return data as AdminVoucher;
   },
 
+  /** Public Gutschein page with "In Wallet speichern" — to send to the (gift) recipient. */
+  async getVoucherWalletLink(id: string) {
+    const { data } = await api.post(`/admin/vouchers/${id}/wallet-link`);
+    return data as { url: string };
+  },
+
   async cancelVoucher(id: string) {
     const { data } = await api.post(`/admin/vouchers/${id}/cancel`);
     return data as { message: string };
@@ -424,6 +430,14 @@ export interface BookingListItem {
   adminNotes?: string | null;
   /** Friseur: "Short" | "Medium" | "Long" when booked with length pricing. */
   hairLength?: string | null;
+  /** No-Show-Schutz: customer clicked "Ich komme" in the reminder email. */
+  attendanceConfirmedAt?: string | null;
+  /** The studio itself marked the no-show (only these count towards the online-booking block). */
+  noShowMarkedByStudio?: boolean;
+  /** Customer accepted the cancellation / no-show rule when booking online. */
+  policyAcceptedAt?: string | null;
+  /** Wallet-Check-in: customer arrived at the studio. */
+  checkedInAt?: string | null;
 }
 
 export interface PagedResponse<T> {

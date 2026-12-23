@@ -25,6 +25,8 @@ export function DictationButton({ mode, onResult, label = "Diktieren" }: {
   const [phase, setPhase] = useState<"idle" | "recording" | "processing">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Monthly AI allowance used up: a pause, not a fault — shown as a calm notice, not in red.
+  const [budgetExhausted, setBudgetExhausted] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const startedAt = useRef(0);
@@ -87,8 +89,10 @@ export function DictationButton({ mode, onResult, label = "Diktieren" }: {
       return;
     }
     try {
+      setBudgetExhausted(false);
       onResult(await dictationApi.transcribe(blob, duration, mode));
     } catch (err: any) {
+      setBudgetExhausted(err?.response?.data?.budgetExhausted === true);
       setError(err?.response?.data?.message ?? "Die Aufnahme konnte nicht verarbeitet werden. Bitte erneut versuchen.");
     } finally {
       setPhase("idle");
@@ -116,7 +120,7 @@ export function DictationButton({ mode, onResult, label = "Diktieren" }: {
           <Loader2 size={13} className="animate-spin" /> Wird verschriftlicht …
         </span>
       )}
-      {error && <span className="text-[11px] text-red-600">{error}</span>}
+      {error && <span className={`text-[11px] ${budgetExhausted ? "text-amber-700" : "text-red-600"}`}>{error}</span>}
     </span>
   );
 }

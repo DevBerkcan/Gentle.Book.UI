@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { InspirationPanel } from "@/components/admin/bookings/InspirationPanel";
+import { NoShowProtectionInfo } from "@/components/admin/bookings/NoShowProtectionInfo";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
@@ -23,7 +24,8 @@ import {
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@nextui-org/react";
 import { Switch } from "@nextui-org/switch";
-import { CalendarRange, X } from "lucide-react";
+import { CalendarRange, X, CalendarArrowDown } from "lucide-react";
+import { CalendarFeedPanel } from "@/components/admin/CalendarFeedPanel";
 
 import { adminApi, BookingListItem, Service, CreateManualBookingDto, ManualBookingResponse } from "@/lib/api/admin";
 import { bookingApi, TimeSlot, Employee, getAvailability } from "@/lib/api/booking";
@@ -89,6 +91,7 @@ export default function AdminCalendarPage() {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isManualBookingModalOpen, setIsManualBookingModalOpen] = useState(false);
   const [isBlockedSlotModalOpen, setIsBlockedSlotModalOpen] = useState(false);
+  const [isFeedModalOpen, setIsFeedModalOpen] = useState(false);
   const [date, setDate] = useState(new Date());
   const [view, setView] = useState(Views.MONTH);
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -526,6 +529,15 @@ const handleCreateManualBooking = async () => {
           <div className="flex gap-2 flex-wrap">
             <Button
               size="sm"
+              variant="bordered"
+              className="h-9 border-[#ECEBF2] bg-white px-4 font-semibold text-[#1E1E1E]"
+              startContent={<CalendarArrowDown size={16} />}
+              onPress={() => setIsFeedModalOpen(true)}
+            >
+              Kalender-Abo
+            </Button>
+            <Button
+              size="sm"
               className="h-9 bg-gradient-to-r from-[#6b7280] to-[#4b5563] px-4 font-semibold text-white shadow-md"
               startContent={<Ban size={16} />}
               onPress={() => setIsBlockedSlotModalOpen(true)}
@@ -728,6 +740,9 @@ const handleCreateManualBooking = async () => {
 
                       {/* Nails: Inspirationsfotos der Kundin */}
                       <InspirationPanel bookingId={selectedEvent.resource.id} />
+
+                      {/* No-Show-Schutz: "Kommt", bestätigte Ausfallregel */}
+                      <NoShowProtectionInfo booking={selectedEvent.resource} onChanged={() => loadEvents()} />
 
                       <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">
                         <p className="font-semibold text-[#1E1E1E] mb-3">{t.admin.calendarPage.updateStatus}</p>
@@ -1331,6 +1346,14 @@ const handleCreateManualBooking = async () => {
         </Modal>
       </div>
       {confirmDialogNode}
+      <Modal isOpen={isFeedModalOpen} onClose={() => setIsFeedModalOpen(false)} size="lg" scrollBehavior="inside">
+        <ModalContent>
+          <ModalHeader className="flex items-center gap-2"><CalendarArrowDown size={18} className="text-[#6355E4]" /> Kalender-Abo</ModalHeader>
+          <ModalBody className="pb-6">
+            {isFeedModalOpen && <CalendarFeedPanel />}
+          </ModalBody>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

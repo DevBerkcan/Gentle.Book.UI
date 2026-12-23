@@ -108,6 +108,10 @@ export interface CreateBookingRequest {
   healthAnswers?: Record<string, boolean>;
   /** Confirms the service's minimum age (e.g. 18 for tattoos). */
   ageConfirmed?: boolean;
+  /** No-Show-Schutz: the studio's cancellation / no-show rule was ticked. */
+  policyAccepted?: boolean;
+  /** Kombi-Termin: further plain services right afterwards with the same person (max 3). */
+  extraServiceIds?: string[];
 }
 
 export interface BookingResponse {
@@ -241,6 +245,7 @@ export async function getAvailability(
   tenantSlug?: string,
   waitlistToken?: string,
   hairLength?: string,
+  extraServiceIds?: string[],
 ): Promise<AvailabilityResponse> {
   const response = await api.get(`/availability/${serviceId}`, {
     params: {
@@ -249,9 +254,35 @@ export async function getAvailability(
       ...(tenantSlug ? { tenantSlug } : {}),
       ...(waitlistToken ? { waitlistToken } : {}),
       ...(hairLength ? { hairLength } : {}),
+      ...(extraServiceIds?.length ? { extraServiceIds } : {}),
     },
+    // ASP.NET binds a list from repeated keys (?extraServiceIds=a&extraServiceIds=b), not "a[]".
+    paramsSerializer: { indexes: null },
   });
   return response.data;
+}
+
+// ── Kombi-Termin ──────────────────────────────────────────────────────────────
+
+export interface AddOnService {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  price: number;
+  currency: string;
+}
+
+/** Services that can be added to `serviceId` in the same appointment (empty when switched off). */
+export async function getAddOns(serviceId: string, tenantSlug: string): Promise<{ maxExtras: number; services: AddOnService[] }> {
+  try {
+    const response = await api.get(`/services/${serviceId}/add-ons`, { params: { tenantSlug } });
+    const data = response.data;
+    if (!data || Array.isArray(data)) return { maxExtras: 0, services: [] };
+    return { maxExtras: data.maxExtras ?? 0, services: data.services ?? [] };
+  } catch {
+    return { maxExtras: 0, services: [] };
+  }
 }
 
 // ── Bookings ──────────────────────────────────────────────────────────────────

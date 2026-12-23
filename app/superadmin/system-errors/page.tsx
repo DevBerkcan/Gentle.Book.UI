@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bug, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { superAdminApi, type SystemErrorsResponse } from '@/lib/api/superadmin';
+import { AppleWalletStatusCard, GoogleWalletStatusCard } from '@/components/superadmin/AppleWalletStatusCard';
 
 function formatDate(s: string) {
   return new Date(s).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -41,6 +42,9 @@ export default function SystemErrorsPage() {
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Aktualisieren
         </button>
       </div>
+
+      <AppleWalletStatusCard />
+      <GoogleWalletStatusCard />
 
       {failed && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Fehlerliste konnte nicht geladen werden.</div>}
 

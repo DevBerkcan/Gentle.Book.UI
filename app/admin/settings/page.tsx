@@ -11,7 +11,7 @@ import { Button } from '@nextui-org/button';
 import {
   Settings, Save, Building2, Phone, Globe, Palette, Lock,
   ImageIcon, Upload, Clock, AlertTriangle, Sliders, Trash2, CreditCard,
-  MapPin, Plus, Pencil, Star, X, ShieldCheck, UserPlus,
+  MapPin, Plus, Pencil, Star, X, ShieldCheck, UserPlus, CalendarArrowDown,
 } from 'lucide-react';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
 import { Field } from '@/components/ui/field';
@@ -22,7 +22,9 @@ import { LoyaltySection } from '@/components/admin/settings/LoyaltySection';
 import { ReferralSection } from '@/components/admin/settings/ReferralSection';
 import { SupportAccessSection } from '@/components/admin/settings/SupportAccessSection';
 import { DictationSettingsSection } from '@/components/admin/settings/DictationSettingsSection';
+import { CalendarFeedPanel } from '@/components/admin/CalendarFeedPanel';
 import { RecordSummarySettingsSection } from '@/components/admin/settings/RecordSummarySettingsSection';
+import { NoShowProtectionSection } from '@/components/admin/settings/NoShowProtectionSection';
 import { SettingsNav, type SettingsNavItem } from '@/components/admin/settings/SettingsNav';
 import { useTranslation, fillTemplate } from '@/lib/i18n/LanguageContext';
 import type { Translations } from '@/lib/i18n/translations';
@@ -68,8 +70,10 @@ function getSettingsNavItems(t: Translations, isTenantAdmin: boolean): SettingsN
     { id: 'section-legal', label: s.legalLinks },
     { id: 'section-colors', label: s.colors },
     { id: 'section-booking', label: s.bookingSettings },
+    { id: 'section-no-show', label: 'Schutz vor Nichterscheinen' },
     { id: 'section-hours', label: s.openingHours },
     { id: 'section-password', label: s.changePassword },
+    { id: 'section-calendar-feed', label: 'Kalender-Abo' },
     ...(isTenantAdmin ? [{ id: 'section-support-access', label: s.supportAccessTitle }] : []),
   ];
 }
@@ -117,6 +121,8 @@ interface TenantSettings {
   defaultCurrency: string;
   cancellationHoursNotice: number;
   cancellationFeePercent: number;
+  allowCustomerReschedule: boolean;
+  allowMultiServiceBooking?: boolean;
   logoUrl?: string;
   legalCompanyName?: string;
   billingStreet?: string;
@@ -211,6 +217,8 @@ export default function AdminSettingsPage() {
     defaultCurrency: 'EUR',
     cancellationHoursNotice: 0,
     cancellationFeePercent: 0,
+    allowCustomerReschedule: true,
+    allowMultiServiceBooking: true,
     logoUrl: '',
     legalCompanyName: '',
     billingStreet: '',
@@ -225,6 +233,8 @@ export default function AdminSettingsPage() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Remount the No-Show-Schutz card after saving so its rule preview reflects the new policy.
+  const [protectionKey, setProtectionKey] = useState(0);
   const [error, setError] = useState('');
   const [locations, setLocations] = useState<BusinessLocation[]>([]);
   const [locationForm, setLocationForm] = useState<BusinessLocationInput>(() => emptyLocation());
@@ -451,6 +461,7 @@ export default function AdminSettingsPage() {
       };
       await api.put('/tenant/settings', normalizedSettings);
       setSettings(normalizedSettings);
+      setProtectionKey((k) => k + 1);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err: any) {
@@ -504,7 +515,7 @@ export default function AdminSettingsPage() {
     } finally { setPwSaving(false); }
   }
 
-  const set = (key: keyof TenantSettings, value: string | number) =>
+  const set = (key: keyof TenantSettings, value: string | number | boolean) =>
     setSettings((s) => ({ ...s, [key]: value }));
 
   const days = getDays(t);
@@ -1095,8 +1106,28 @@ export default function AdminSettingsPage() {
                     min={0} max={100} className={inputCls} />
                 </Field>
               </div>
+              <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={settings.allowCustomerReschedule !== false}
+                  onChange={(e) => set('allowCustomerReschedule', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#6355E4]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#14162B]">{t.admin.settingsPage.allowRescheduleLabel}</span>
+                  <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowRescheduleDesc}</span>
+                </span>
+              </label>
+              <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={settings.allowMultiServiceBooking !== false}
+                  onChange={(e) => set('allowMultiServiceBooking', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#6355E4]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#14162B]">{t.admin.settingsPage.allowMultiServiceLabel}</span>
+                  <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowMultiServiceDesc}</span>
+                </span>
+              </label>
             </div>
           </SectionCard>
+
+          {!isEmployee && <NoShowProtectionSection key={protectionKey} />}
 
           {/* ── Öffnungszeiten ── */}
           <SectionCard
@@ -1285,6 +1316,15 @@ export default function AdminSettingsPage() {
               </button>
             </SectionCard>
           </form>
+
+          <SectionCard
+            id="section-calendar-feed"
+            icon={<CalendarArrowDown size={15} className="text-white" />}
+            title="Kalender-Abo"
+            subtitle="Termine in Google Kalender, Apple Kalender oder Outlook sehen"
+          >
+            <CalendarFeedPanel />
+          </SectionCard>
 
           {!isEmployee && <RecordSummarySettingsSection />}
           {!isEmployee && <DictationSettingsSection />}

@@ -17,6 +17,7 @@ import { serviceExtrasApi } from "@/lib/api/serviceExtras";
 import { bookingRequestsApi } from "@/lib/api/bookingRequests";
 import { hairLengthApi, type HairLengthKey, type HairLengthOption } from "@/lib/api/hairLength";
 import { WaitlistPanel } from "@/components/booking/WaitlistPanel";
+import { AddOnPanel } from "@/components/booking/AddOnPanel";
 
 import {
   getServices,
@@ -24,6 +25,8 @@ import {
   getAvailability,
   getEmployeesByService,
   createBooking,
+  getAddOns,
+  type AddOnService,
   type Service,
   type TimeSlot,
   type CustomerInfo,
@@ -125,9 +128,16 @@ function BookingPageInner() {
   // Minimum age per service (e.g. tattoos 18+), confirmed in the contact step.
   const [minimumAges, setMinimumAges] = useState<Record<string, number>>({});
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // No-Show-Schutz: the studio's cancellation / no-show rule to tick (null = no checkbox).
+  const [requiredPolicy, setRequiredPolicy] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
   // Tattoo: "Anfrage stellen" instead of booking directly.
   const [requestsEnabled, setRequestsEnabled] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  // Kombi-Termin: plain services booked right after the main one, same person (API MultiServiceRules).
+  const [addOns, setAddOns] = useState<AddOnService[]>([]);
+  const [maxExtras, setMaxExtras] = useState(0);
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState<TimeSlot[]>([]);
@@ -186,6 +196,7 @@ function BookingPageInner() {
         if (info.address) setTenantAddress(info.address);
         if (info.privacyUrl) setTenantPrivacyUrl(info.privacyUrl);
         setRemindersOptIn(info.remindersOptIn === true);
+        setRequiredPolicy(typeof info.requiredPolicy === 'string' && info.requiredPolicy ? info.requiredPolicy : null);
         try {
           const cfg = typeof info.linktreeConfig === 'string'
             ? JSON.parse(info.linktreeConfig)
@@ -253,11 +264,47 @@ function BookingPageInner() {
       .catch(() => setHealthQuestions({}));
   }, [slug]);
 
+  // Add-ons follow the main service; a package/waitlist link books exactly one service.
+  useEffect(() => {
+    setExtraIds([]);
+    setAddOns([]);
+    if (!slug || !selectedService || packageToken || waitlistToken) return;
+    let cancelled = false;
+    getAddOns(selectedService.id, slug).then((data) => {
+      if (cancelled) return;
+      setAddOns(data.services);
+      setMaxExtras(data.maxExtras);
+    });
+    return () => { cancelled = true; };
+  }, [slug, selectedService?.id, packageToken, waitlistToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selectedExtras = extraIds
+    .map((id) => addOns.find((a) => a.id === id))
+    .filter((a): a is AddOnService => !!a);
+
+  const handleExtrasChange = (ids: string[]) => {
+    setExtraIds(ids);
+    // Another combination may need another person and always another length of slot.
+    setSelectedEmployee(null);
+    setAvailableSlots([]);
+    setSelectedDate(null);
+    setSelectedTime(null);
+  };
+
   // The service as actually booked: price and duration of the chosen hair length.
   const lengthOption = selectedService && hairLength ? hairOptions[selectedService.id]?.find((o) => o.key === hairLength) : undefined;
   const effectiveService: Service | null = selectedService && lengthOption
     ? { ...selectedService, price: lengthOption.price, durationMinutes: lengthOption.durationMinutes, name: `${selectedService.name} (${lengthOption.label})` }
     : selectedService;
+  // …plus the add-ons: one appointment covering all of them.
+  const bookedService: Service | null = effectiveService && selectedExtras.length
+    ? {
+        ...effectiveService,
+        name: [effectiveService.name, ...selectedExtras.map((a) => a.name)].join(" + "),
+        durationMinutes: effectiveService.durationMinutes + selectedExtras.reduce((sum, a) => sum + a.durationMinutes, 0),
+        price: effectiveService.price + selectedExtras.reduce((sum, a) => sum + a.price, 0),
+      }
+    : effectiveService;
 
   const handleLoadSlots = async (date: string, employeeId?: string) => {
     if (!selectedService) return;
@@ -266,7 +313,7 @@ function BookingPageInner() {
     setLoadingSlots(true);
     setSelectedTime(null);
     try {
-      const data = await getAvailability(selectedService.id, date, empId, slug, waitlistToken, hairLength ?? undefined);
+      const data = await getAvailability(selectedService.id, date, empId, slug, waitlistToken, hairLength ?? undefined, extraIds);
       setAvailableSlots(data.availableSlots);
       setNoSlotsMessage(data.message ?? null);
       setError(null); // clear a stale availability error from an earlier failed attempt
@@ -390,6 +437,10 @@ function BookingPageInner() {
       setError(`Bitte bestätige, dass du mindestens ${minimumAges[selectedService.id]} Jahre alt bist.`);
       return;
     }
+    if (requiredPolicy && !policyAccepted) {
+      setError('Bitte bestätige die Storno- und Ausfallregel des Studios.');
+      return;
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!customerInfo.firstName.trim() || !customerInfo.lastName.trim() ||
         !customerInfo.email.trim() || !customerInfo.phone.trim()) {
@@ -419,8 +470,10 @@ function BookingPageInner() {
         hairLength: hairLength ?? undefined,
         healthAnswers: healthAnswers ?? undefined,
         ageConfirmed,
+        policyAccepted: requiredPolicy ? policyAccepted : undefined,
+        extraServiceIds: extraIds.length ? extraIds : undefined,
       }, slug);
-      BookingEvents.bookingCompleted(booking.bookingNumber, selectedService.name, effectiveService?.price ?? selectedService.price, {}, selectedService.currency);
+      BookingEvents.bookingCompleted(booking.bookingNumber, bookedService?.name ?? selectedService.name, bookedService?.price ?? selectedService.price, {}, selectedService.currency);
       router.push(`/booking/confirmation/${booking.id}?slug=${slug}`);
     } catch (err: unknown) {
       const responseMessage = err instanceof Error ? err.message : undefined;
@@ -667,21 +720,31 @@ function BookingPageInner() {
             )}
             {currentStep === 2 + stepOffset && (
               <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                <AddOnPanel
+                  addOns={addOns}
+                  maxExtras={maxExtras}
+                  selectedIds={extraIds}
+                  onChange={handleExtrasChange}
+                  primaryColor={primaryColor}
+                  showPrices={showPrices}
+                  isDark={isDark}
+                />
                 <EmployeeSelector
                   selectedEmployee={selectedEmployee}
                   onSelect={handleEmployeeSelect}
                   onNext={next}
                   onBack={back}
-                  selectedService={selectedService}
+                  selectedService={bookedService}
+                  extraServiceIds={extraIds}
                   tenantSlug={slug}
                   primaryColor={primaryColor}
                 />
               </motion.div>
             )}
-            {currentStep === 3 + stepOffset && effectiveService && (
+            {currentStep === 3 + stepOffset && bookedService && (
               <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 <DateTimePicker
-                  service={effectiveService}
+                  service={bookedService}
                   selectedEmployee={selectedEmployee}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
@@ -697,7 +760,7 @@ function BookingPageInner() {
                 />
               </motion.div>
             )}
-            {currentStep === 4 + stepOffset && effectiveService && selectedDate && selectedTime && (
+            {currentStep === 4 + stepOffset && bookedService && selectedDate && selectedTime && (
               <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 {waitlistToken && (
                   <div
@@ -708,7 +771,7 @@ function BookingPageInner() {
                   </div>
                 )}
                 <ContactForm
-                  service={effectiveService}
+                  service={bookedService}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
                   customerInfo={customerInfo}
@@ -730,6 +793,9 @@ function BookingPageInner() {
                   minimumAge={selectedService ? minimumAges[selectedService.id] ?? null : null}
                   ageConfirmed={ageConfirmed}
                   onAgeConfirmedChange={setAgeConfirmed}
+                  requiredPolicy={requiredPolicy}
+                  policyAccepted={policyAccepted}
+                  onPolicyAcceptedChange={setPolicyAccepted}
                 />
               </motion.div>
             )}
@@ -770,6 +836,7 @@ function BookingPageInner() {
           selectedDate &&
           selectedService &&
           selectedEmployee &&
+          extraIds.length === 0 &&
           !loadingSlots && (
             <WaitlistPanel
               key={`${selectedDate}-${selectedEmployee.id}`}

@@ -39,6 +39,10 @@ interface ContactFormProps {
   minimumAge?: number | null;
   ageConfirmed?: boolean;
   onAgeConfirmedChange?: (v: boolean) => void;
+  /** No-Show-Schutz: studio's cancellation / no-show rule the customer must tick. */
+  requiredPolicy?: string | null;
+  policyAccepted?: boolean;
+  onPolicyAcceptedChange?: (v: boolean) => void;
 }
 
 function lighten(hex: string, amount = 0.85) {
@@ -74,6 +78,9 @@ export function ContactForm({
   minimumAge,
   ageConfirmed = false,
   onAgeConfirmedChange,
+  requiredPolicy = null,
+  policyAccepted = false,
+  onPolicyAcceptedChange,
 }: ContactFormProps) {
   const { t, lang } = useTranslation();
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -120,7 +127,7 @@ export function ContactForm({
     return lang === "en" ? `${fmt(start)} – ${fmt(end)}` : `${fmt(start)} – ${fmt(end)} Uhr`;
   };
 
-  const isFormValid = Object.keys(errors).length === 0 && privacyAccepted && (!minimumAge || ageConfirmed);
+  const isFormValid = Object.keys(errors).length === 0 && privacyAccepted && (!minimumAge || ageConfirmed) && (!requiredPolicy || policyAccepted);
 
   const locationLine1 = selectedEmployee?.location ?? null;
   const locationLine2 = !locationLine1 && tenantAddress ? tenantAddress : null;
@@ -351,6 +358,26 @@ export function ContactForm({
               </div>
               {onSubmitAttempt && !ageConfirmed && (
                 <p className="text-xs text-red-500 px-1">{lang === "en" ? "Please confirm your age." : "Bitte bestätige dein Alter."}</p>
+              )}
+            </div>
+          ) : null}
+
+          {requiredPolicy ? (
+            <div className="space-y-1">
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  isSelected={policyAccepted}
+                  onValueChange={onPolicyAcceptedChange}
+                  classNames={{ icon: "text-white" }}
+                  style={{ "--nextui-colors-primary": primaryColor } as any}
+                />
+                <span className="text-sm text-[#6B6B6B] mt-0.5">
+                  {lang === "en" ? "I accept the studio's cancellation and no-show rule: " : "Ich akzeptiere die Storno- und Ausfallregel: "}
+                  <span className="italic">„{requiredPolicy}“</span> *
+                </span>
+              </div>
+              {onSubmitAttempt && !policyAccepted && (
+                <p className="text-xs text-red-500 px-1">{lang === "en" ? "Please accept the cancellation rule." : "Bitte bestätige die Storno- und Ausfallregel."}</p>
               )}
             </div>
           ) : null}

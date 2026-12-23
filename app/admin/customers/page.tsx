@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { PrescriptionsPanel } from "@/components/admin/customers/PrescriptionsPanel";
+import { NoShowBlockPanel } from "@/components/admin/customers/NoShowBlockPanel";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -35,7 +36,8 @@ import {
   Clock,
   CalendarDays,
   AlertTriangle,
-  Download
+  Download,
+  Eye
 } from "lucide-react";
 import { customersApi, CustomerListItem, CustomerDetail } from "@/lib/api/customers";
 import { adminApi } from "@/lib/api/admin";
@@ -292,8 +294,17 @@ export default function CustomersPage() {
     if (e.key === "Enter") commitSearchNow();
   };
 
+  // Tapping the card opens the Kundenakte (same as clicking a row on desktop) — on phones the
+  // card used to offer only edit/export/delete, so the customer view could not be opened at all.
   const MobileCustomerCard = ({ customer }: { customer: CustomerListItem }) => (
-    <div className="bg-white border border-[#ECEBF2]/30 rounded-xl p-4 mb-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => openViewModal(customer)}
+      onKeyDown={(e) => { if (e.key === "Enter") openViewModal(customer); }}
+      data-testid="mobile-customer-card"
+      className="bg-white border border-[#ECEBF2]/30 rounded-xl p-4 mb-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+    >
       <div className="flex justify-between items-start mb-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-[#6355E4] flex items-center justify-center text-white font-bold text-sm shrink-0">
@@ -346,7 +357,17 @@ export default function CustomersPage() {
             </Chip>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+          <Button
+            size="sm"
+            isIconOnly
+            variant="flat"
+            aria-label={`Kundenakte öffnen: ${customer.fullName}`}
+            className="bg-[#6355E4] text-white"
+            onPress={() => openViewModal(customer)}
+          >
+            <Eye size={14} />
+          </Button>
           <Button
             size="sm"
             isIconOnly
@@ -839,6 +860,9 @@ export default function CustomersPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* No-Show-Schutz: Sperre der Online-Buchung */}
+                    <NoShowBlockPanel customerId={selectedCustomer.id} />
 
                     {/* Kundenakte: Rhythmus, Einwilligung, alle Termine mit Behandlungsnotizen */}
                     <CustomerRecordPanel customerId={selectedCustomer.id} />
