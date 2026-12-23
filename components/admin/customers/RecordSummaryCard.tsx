@@ -12,6 +12,7 @@ export function RecordSummaryCard({ customerId }: { customerId: string }) {
   const [result, setResult] = useState<RecordSummaryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [budgetExhausted, setBudgetExhausted] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -26,9 +27,12 @@ export function RecordSummaryCard({ customerId }: { customerId: string }) {
   async function load() {
     setBusy(true);
     setError(null);
+    setBudgetExhausted(false);
     try {
       setResult(await recordSummaryApi.summarize(customerId));
     } catch (err: any) {
+      // Monthly AI allowance used up: a pause until the 1st, not a fault — calm amber notice.
+      setBudgetExhausted(err?.response?.data?.budgetExhausted === true);
       setError(err?.response?.data?.message ?? "Die Zusammenfassung konnte nicht erstellt werden.");
     } finally {
       setBusy(false);
@@ -56,7 +60,7 @@ export function RecordSummaryCard({ customerId }: { customerId: string }) {
       {!result && !error && !busy && (
         <p className="text-[11px] text-gb-textSecondary mt-1">Die KI fasst Termine, Behandlungsnotizen und Protokolle in wenigen Sätzen zusammen.</p>
       )}
-      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+      {error && <p className={`text-xs mt-2 ${budgetExhausted ? "text-amber-700" : "text-red-600"}`}>{error}</p>}
       {result && (
         <div className="mt-2 space-y-2">
           <p className="text-sm text-[#1E1E1E]">{result.summary}</p>
