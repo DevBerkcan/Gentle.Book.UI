@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Handshake, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Handshake, LayoutGrid, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { superAdminApi } from '@/lib/api/superadmin';
 import { getSuperAdminToken, getSuperAdminUser, removeSuperAdminToken, removeSuperAdminUser } from '@/lib/auth/storage';
 import { GentleBookMark } from '@/components/admin/GentleBookLogo';
@@ -82,6 +82,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
     { href: '/superadmin/requests',   label: 'Abo-Anfragen',    icon: Bell, badge: pendingRequests },
     { href: '/superadmin/invoices',   label: 'Rechnungen',      icon: FileText },
     { href: '/superadmin/sales-partners', label: 'Vertriebspartner', icon: Handshake },
+    { href: '/superadmin/partner-products', label: 'Partner-Produkte', icon: LayoutGrid },
     { href: '/superadmin/pricing',    label: 'Preise',          icon: Euro },
     { href: '/superadmin/at-risk',    label: 'Gefährdete Kunden', icon: AlertTriangle, badge: atRiskCount },
     { href: '/superadmin/email-logs', label: 'E-Mail Logs',     icon: Mail },
@@ -207,6 +208,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/superadmin/tenants': 'Buchungssysteme',
   '/superadmin/requests': 'Abo-Anfragen',
   '/superadmin/invoices': 'Rechnungen',
+  '/superadmin/sales-partners': 'Vertriebspartner',
+  '/superadmin/partner-products': 'Partner-Produkte',
   '/superadmin/pricing': 'Preise',
   '/superadmin/at-risk': 'Gefährdete Kunden',
   '/superadmin/email-logs': 'E-Mail Logs',
