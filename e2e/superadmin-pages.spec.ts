@@ -16,6 +16,7 @@ async function loginAsSuperAdmin(page: Page) {
 
 const pages: Array<{ path: string; heading: string | RegExp }> = [
   { path: 'dashboard', heading: 'Plattform-Übersicht' },
+  { path: 'website-trials', heading: 'Testzugänge über die Homepage' },
   { path: 'revenue', heading: 'Umsatz' },
   { path: 'pricing', heading: 'Preise' },
   { path: 'audit-log', heading: 'Audit-Log' },

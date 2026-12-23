@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Handshake, LayoutGrid, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Globe, Handshake, LayoutGrid, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { superAdminApi } from '@/lib/api/superadmin';
 import { getSuperAdminToken, getSuperAdminUser, removeSuperAdminToken, removeSuperAdminUser } from '@/lib/auth/storage';
 import { GentleBookMark } from '@/components/admin/GentleBookLogo';
@@ -76,6 +76,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
 
   const navItems = [
     { href: '/superadmin/dashboard',  label: 'Dashboard',       icon: LayoutDashboard },
+    { href: '/superadmin/website-trials', label: 'Homepage-Tests', icon: Globe },
     { href: '/superadmin/revenue',    label: 'Umsatz',          icon: TrendingUp },
     { href: '/superadmin/agency-ai-costs', label: 'KI-Kosten (Agency)', icon: Sparkles },
     { href: '/superadmin/tenants',    label: 'Buchungssysteme', icon: Building2 },
