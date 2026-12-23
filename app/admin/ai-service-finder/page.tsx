@@ -42,6 +42,12 @@ function InfoTooltip({ text }: { text: ReactNode }) {
   );
 }
 
+const BUDGET_PACKAGES = [
+  { id: 'small', topUp: 20, labelKey: 'budgetPackageSmall' },
+  { id: 'medium', topUp: 50, labelKey: 'budgetPackageMedium' },
+  { id: 'large', topUp: 100, labelKey: 'budgetPackageLarge' },
+] as const;
+
 export default function AiServiceFinderAdminPage() {
   const { t } = useTranslation();
   const s = t.admin.aiServiceFinderPage;
@@ -127,15 +133,22 @@ export default function AiServiceFinderAdminPage() {
   );
 
   async function handleSubmitBudgetRequest() {
-    const amount = parseFloat(budgetRequestAmount.replace(',', '.'));
-    if (!Number.isFinite(amount) || amount <= 0) {
+    // Packages are offered in euros (the invoice price); the API still stores the request as the
+    // desired total monthly AI budget, so translate the chosen top-up onto the current budget.
+    // The euro price and the USD top-up share the same headline number, as in SuperAdmin's
+    // "Paket A/B/C" (see SuperAdminController.PurchaseAiBudgetPackage).
+    const pkg = BUDGET_PACKAGES.find((p) => p.id === budgetRequestAmount);
+    if (!pkg || !overview?.budget) {
       setBudgetRequestError(s.invalidAmountError);
       return;
     }
+    const amount = overview.budget.monthlyBudgetUsd + pkg.topUp;
+    const packageLabel = s[pkg.labelKey];
+    const note = [packageLabel, budgetRequestNote.trim()].filter(Boolean).join(' · ');
     setSubmittingBudgetRequest(true);
     setBudgetRequestError(null);
     try {
-      await aiFinderApi.requestBudgetIncrease(amount, budgetRequestNote.trim() || undefined);
+      await aiFinderApi.requestBudgetIncrease(amount, note);
       setBudgetRequestOpen(false);
       setBudgetRequestAmount('');
       setBudgetRequestNote('');
@@ -365,9 +378,8 @@ export default function AiServiceFinderAdminPage() {
               </h2>
               <p className="text-xs text-gray-500 mt-1">
                 {fillTemplate(s.budgetUsageTemplate, {
-                  cost: overview.usage.cost.toLocaleString('de-DE', { minimumFractionDigits: 2 }),
-                  budget: overview.budget.monthlyBudgetUsd.toLocaleString('de-DE', { minimumFractionDigits: 2 }),
-                  requests: overview.usage.requests,
+                  percent: Math.min(100, Math.floor(overview.budget.percentUsed)),
+                  requests: overview.usage.requests.toLocaleString('de-DE'),
                 })}
               </p>
             </div>
@@ -381,7 +393,7 @@ export default function AiServiceFinderAdminPage() {
               </button>
             ) : (
               <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
-                {fillTemplate(s.pendingRequestTemplate, { amount: overview.pendingBudgetRequest.requestedBudgetUsd?.toLocaleString('de-DE', { minimumFractionDigits: 2 }) ?? '–' })}
+                {s.pendingRequestTemplate}
               </span>
             )}
           </div>
@@ -392,7 +404,7 @@ export default function AiServiceFinderAdminPage() {
             />
           </div>
           {overview.budget.isHardCapped && (
-            <p className="text-xs text-red-600">{s.budgetCappedWarning}</p>
+            <p className="text-xs text-amber-700">{s.budgetCappedWarning}</p>
           )}
         </section>
       )}
@@ -402,18 +414,25 @@ export default function AiServiceFinderAdminPage() {
           <div className="w-full max-w-sm rounded-xl bg-white p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-[#14162B]">{s.requestMoreBudgetBtn}</h3>
             <p className="text-xs text-gray-500">{s.budgetModalDesc}</p>
-            <label className="block text-sm font-medium text-gray-700">
-              {s.desiredBudgetLabel}
-              <input
-                type="number"
-                min={0}
-                step={0.01}
-                value={budgetRequestAmount}
-                onChange={(e) => setBudgetRequestAmount(e.target.value)}
-                placeholder={s.budgetAmountPlaceholder}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-              />
-            </label>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-gray-700">{s.desiredBudgetLabel}</legend>
+              {BUDGET_PACKAGES.map((pkg) => (
+                <label
+                  key={pkg.id}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer ${budgetRequestAmount === pkg.id ? 'border-[#6355E4] bg-[#6355E4]/5' : 'border-gray-300'}`}
+                >
+                  <input
+                    type="radio"
+                    name="ai-budget-package"
+                    value={pkg.id}
+                    checked={budgetRequestAmount === pkg.id}
+                    onChange={() => setBudgetRequestAmount(pkg.id)}
+                    className="accent-[#6355E4]"
+                  />
+                  {s[pkg.labelKey]}
+                </label>
+              ))}
+            </fieldset>
             <label className="block text-sm font-medium text-gray-700">
               {s.messageOptionalLabel}
               <textarea
