@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRef } from 'react';
-import { superAdminApi, PriceCalculatorInfo, UpdateTenantSettingsPayload, TenantStats, TenantBillingStatus, InvoiceItem, TenantAiUsageDetail } from '@/lib/api/superadmin';
+import { superAdminApi, PriceCalculatorInfo, UpdateTenantSettingsPayload, TenantStats, TenantBillingStatus, InvoiceItem, TenantAiUsageDetail, SalesPartner, TenantSalesPartner } from '@/lib/api/superadmin';
 import { useConfirm } from '@/components/ConfirmDialog';
 import { TenantIndustryTab } from '@/components/superadmin/TenantIndustryTab';
 import { industryLabel } from '@/lib/industries';
@@ -30,6 +30,12 @@ export default function TenantDetailPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('link');
+  const [salesPartners, setSalesPartners] = useState<SalesPartner[] | null>(null);
+  const [tenantSalesPartner, setTenantSalesPartner] = useState<TenantSalesPartner | null>(null);
+  const [salesPartnerChoice, setSalesPartnerChoice] = useState('');
+  const [salesPartnerFrom, setSalesPartnerFrom] = useState('');
+  const [savingSalesPartner, setSavingSalesPartner] = useState(false);
+  const [salesPartnerMessage, setSalesPartnerMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [extendingTrial, setExtendingTrial] = useState(false);
   const [activatingTrial, setActivatingTrial] = useState(false);
@@ -381,6 +387,41 @@ export default function TenantDetailPage() {
     setInvoicesLoading(false);
   }
 
+  // The stored start is a UTC timestamp; the date picker works with German calendar days.
+  function berlinDay(iso: string | null | undefined) {
+    return iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Berlin' }) : '';
+  }
+
+  async function loadSalesPartner() {
+    try {
+      const [list, current] = await Promise.all([superAdminApi.getSalesPartners(), superAdminApi.getTenantSalesPartner(id)]);
+      setSalesPartners(list);
+      setTenantSalesPartner(current);
+      setSalesPartnerChoice(current.salesPartnerId ?? '');
+      setSalesPartnerFrom(berlinDay(current.salesPartnerAssignedAt));
+    } catch { /* silent fail */ }
+  }
+
+  async function handleSaveSalesPartner() {
+    setSavingSalesPartner(true);
+    setSalesPartnerMessage(null);
+    try {
+      const partnerId = salesPartnerChoice || null;
+      // Only send a date when it was actually changed — the shown date is the stored timestamp
+      // cut to a day, so re-sending it unchanged would move the start to midnight of that day.
+      const storedDay = berlinDay(tenantSalesPartner?.salesPartnerAssignedAt);
+      const dateChanged = salesPartnerFrom !== storedDay || partnerId !== (tenantSalesPartner?.salesPartnerId ?? null);
+      const from = partnerId && salesPartnerFrom && dateChanged ? salesPartnerFrom : null;
+      const result = await superAdminApi.setTenantSalesPartner(id, partnerId, from);
+      setTenantSalesPartner(result);
+      setSalesPartnerFrom(berlinDay(result.salesPartnerAssignedAt));
+      setSalesPartnerMessage({ ok: true, text: partnerId ? 'Gespeichert.' : 'Zuordnung entfernt.' });
+    } catch (e: any) {
+      setSalesPartnerMessage({ ok: false, text: e?.response?.data?.message ?? 'Speichern fehlgeschlagen.' });
+    }
+    setSavingSalesPartner(false);
+  }
+
   async function loadAiUsage() {
     if (aiUsage) return;
     setAiUsageLoading(true);
@@ -555,7 +596,7 @@ export default function TenantDetailPage() {
         {tabs.map((tab) => (
           <button
             key={tab.key}
-            onClick={() => { setActiveTab(tab.key); if (tab.key === 'stats' || tab.key === 'subscription') loadStats(); if (tab.key === 'subscription') { loadBilling(); loadInvoices(); loadAiUsage(); } if (tab.key === 'domain') loadDomain(); if (tab.key === 'priceCalculator') loadPriceCalculator(); }}
+            onClick={() => { setActiveTab(tab.key); if (tab.key === 'stats' || tab.key === 'subscription') loadStats(); if (tab.key === 'subscription') { loadBilling(); loadInvoices(); loadAiUsage(); loadSalesPartner(); } if (tab.key === 'domain') loadDomain(); if (tab.key === 'priceCalculator') loadPriceCalculator(); }}
             className={`flex items-center gap-1.5 flex-1 justify-center px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === tab.key
                 ? 'bg-white text-gray-900 shadow-sm'
@@ -894,6 +935,51 @@ export default function TenantDetailPage() {
       {/* ── Tab: Abo ──────────────────────────────────────────────────── */}
       {activeTab === 'subscription' && (
         <div className="space-y-4">
+
+          {/* Geworben von (sales partner) */}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h2 className="font-semibold text-gray-900">Geworben von</h2>
+              <Link href="/superadmin/sales-partners" className="text-xs text-[#6355E4] hover:underline">Vertriebspartner verwalten</Link>
+            </div>
+            {salesPartners === null ? (
+              <p className="text-sm text-gray-500">Lädt …</p>
+            ) : salesPartners.length === 0 ? (
+              <p className="text-sm text-gray-500">Noch keine Vertriebspartner angelegt.</p>
+            ) : (
+              <>
+                <div className="flex items-end gap-3 flex-wrap">
+                  <label className="text-sm">
+                    <span className="block text-gray-600 mb-1">Vertriebspartner</span>
+                    <select value={salesPartnerChoice} onChange={e => { setSalesPartnerChoice(e.target.value); setSalesPartnerMessage(null); }}
+                      className="rounded-lg border border-gray-200 px-3 py-2 min-w-[220px]">
+                      <option value="">Niemand (direkt)</option>
+                      {salesPartners
+                        .filter(p => p.isActive || p.id === tenantSalesPartner?.salesPartnerId)
+                        .map(p => <option key={p.id} value={p.id}>{p.name} ({p.commissionPercent.toLocaleString('de-DE')} %){p.isActive ? '' : ' – inaktiv'}</option>)}
+                    </select>
+                  </label>
+                  {salesPartnerChoice && (
+                    <label className="text-sm">
+                      <span className="block text-gray-600 mb-1">Provision ab</span>
+                      <input type="date" value={salesPartnerFrom} onChange={e => { setSalesPartnerFrom(e.target.value); setSalesPartnerMessage(null); }}
+                        className="rounded-lg border border-gray-200 px-3 py-2" />
+                    </label>
+                  )}
+                  <button onClick={handleSaveSalesPartner} disabled={savingSalesPartner}
+                    className="px-4 py-2 rounded-lg bg-[#6355E4] text-white text-sm font-medium disabled:opacity-50">
+                    {savingSalesPartner ? 'Speichert …' : 'Speichern'}
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Zahlungen ab diesem Tag zählen zur Provision. Ohne Datum gilt der Tag des Speicherns.
+                </p>
+                {salesPartnerMessage && (
+                  <p className={`text-sm ${salesPartnerMessage.ok ? 'text-green-600' : 'text-red-600'}`}>{salesPartnerMessage.text}</p>
+                )}
+              </>
+            )}
+          </div>
 
           {/* Current status */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
