@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { XCircle, CheckCircle, AlertTriangle, Calendar, Clock, Sparkles, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { XCircle, CheckCircle, AlertTriangle, Calendar, Clock, Sparkles, ArrowLeft, CalendarClock } from 'lucide-react';
 import { supportConfig } from '@/lib/config';
 
 interface BookingPreview {
@@ -35,6 +36,8 @@ export default function CancelBookingPage() {
   const [state, setState] = useState<State>('loading');
   const [preview, setPreview] = useState<BookingPreview | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  // "Termin verschieben" is offered when the studio allows it and the deadline hasn't passed.
+  const [canReschedule, setCanReschedule] = useState(false);
 
   const apiBase = process.env.NEXT_PUBLIC_API_URL;
 
@@ -55,6 +58,10 @@ export default function CancelBookingPage() {
         setErrorMessage('Verbindungsfehler. Bitte versuche es erneut.');
         setState('error');
       });
+    fetch(`${apiBase}/bookings/reschedule/${token}`)
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((info) => setCanReschedule(Boolean(info?.canReschedule)))
+      .catch(() => setCanReschedule(false));
   }, [token, apiBase]);
 
   const handleConfirmCancel = async () => {
@@ -152,8 +159,10 @@ export default function CancelBookingPage() {
               <div className="w-16 h-16 bg-white/25 rounded-full flex items-center justify-center mx-auto mb-3 border-4 border-white/40">
                 <Sparkles size={28} className="text-white" />
               </div>
-              <h1 className="text-xl font-bold text-white">Termin stornieren</h1>
-              <p className="text-white/65 text-sm mt-1">Möchtest du diesen Termin wirklich stornieren?</p>
+              <h1 className="text-xl font-bold text-white">{canReschedule ? 'Termin verwalten' : 'Termin stornieren'}</h1>
+              <p className="text-white/65 text-sm mt-1">
+                {canReschedule ? 'Du kannst deinen Termin verschieben oder stornieren.' : 'Möchtest du diesen Termin wirklich stornieren?'}
+              </p>
             </div>
 
             <div className="p-6">
@@ -204,6 +213,14 @@ export default function CancelBookingPage() {
               )}
 
               <div className="flex flex-col gap-2.5">
+                {canReschedule && state === 'preview' && (
+                  <Link
+                    href={`/booking/reschedule/${token}`}
+                    className="w-full flex items-center justify-center gap-2 bg-[#14162B] text-white px-6 py-3.5 rounded-2xl font-semibold text-sm hover:bg-[#2a2c48] transition-colors shadow-lg"
+                  >
+                    <CalendarClock size={16} /> Termin verschieben
+                  </Link>
+                )}
                 <motion.button
                   onClick={handleConfirmCancel}
                   disabled={state === 'confirming'}
