@@ -119,6 +119,7 @@ interface TenantSettings {
   defaultCurrency: string;
   cancellationHoursNotice: number;
   cancellationFeePercent: number;
+  allowCustomerReschedule: boolean;
   logoUrl?: string;
   legalCompanyName?: string;
   billingStreet?: string;
@@ -213,6 +214,7 @@ export default function AdminSettingsPage() {
     defaultCurrency: 'EUR',
     cancellationHoursNotice: 0,
     cancellationFeePercent: 0,
+    allowCustomerReschedule: true,
     logoUrl: '',
     legalCompanyName: '',
     billingStreet: '',
@@ -509,7 +511,7 @@ export default function AdminSettingsPage() {
     } finally { setPwSaving(false); }
   }
 
-  const set = (key: keyof TenantSettings, value: string | number) =>
+  const set = (key: keyof TenantSettings, value: string | number | boolean) =>
     setSettings((s) => ({ ...s, [key]: value }));
 
   const days = getDays(t);
@@ -1100,6 +1102,15 @@ export default function AdminSettingsPage() {
                     min={0} max={100} className={inputCls} />
                 </Field>
               </div>
+              <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={settings.allowCustomerReschedule !== false}
+                  onChange={(e) => set('allowCustomerReschedule', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#6355E4]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#14162B]">{t.admin.settingsPage.allowRescheduleLabel}</span>
+                  <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowRescheduleDesc}</span>
+                </span>
+              </label>
             </div>
           </SectionCard>
 
