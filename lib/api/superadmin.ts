@@ -110,6 +110,78 @@ export interface TenantNisvStatus {
   enabledAt: string | null;
 }
 
+export interface SalesPartnerStudio {
+  tenantId: string;
+  name: string;
+  slug: string;
+  salesPartnerAssignedAt: string | null;
+  plan: string | null;
+  status: string | null;
+  interval: string | null;
+}
+
+export interface SalesPartner {
+  id: string;
+  name: string;
+  email: string | null;
+  commissionPercent: number;
+  isActive: boolean;
+  notes: string | null;
+  createdAt: string;
+  studios?: SalesPartnerStudio[];
+}
+
+export interface SalesPartnerInput {
+  name: string;
+  email?: string | null;
+  commissionPercent?: number | null;
+  notes?: string | null;
+  isActive?: boolean | null;
+}
+
+export interface TenantSalesPartner {
+  tenantId: string;
+  salesPartnerId: string | null;
+  salesPartnerName: string | null;
+  salesPartnerAssignedAt: string | null;
+}
+
+export interface SalesCommissionLine {
+  salesPartnerId: string;
+  salesPartnerName: string;
+  tenantId: string;
+  studioName: string;
+  tenantSlug: string;
+  invoiceNumber: string;
+  issueDate: string;
+  planName: string;
+  interval: string;
+  invoiceAmount: number;
+  commissionPercent: number;
+  commission: number;
+}
+
+export interface SalesCommissionPartnerTotal {
+  salesPartnerId: string;
+  name: string;
+  email: string | null;
+  isActive: boolean;
+  commissionPercent: number;
+  assignedStudios: number;
+  paymentCount: number;
+  invoiceAmount: number;
+  commission: number;
+}
+
+export interface SalesCommissionReport {
+  year: number;
+  month: number;
+  partners: SalesCommissionPartnerTotal[];
+  lines: SalesCommissionLine[];
+  totalInvoiceAmount: number;
+  totalCommission: number;
+}
+
 export const superAdminApi = {
   // ── Tenants ──────────────────────────────────────────────────
   async getTenants(page = 1, pageSize = 20) {
@@ -487,6 +559,42 @@ export const superAdminApi = {
   async resendInvoice(id: string) {
     const { data } = await api.post(`/superadmin/invoices/${id}/resend`);
     return data as { message: string };
+  },
+
+  // ── Vertriebspartner & Provision ─────────────────────────────
+  async getSalesPartners() {
+    const { data } = await api.get('/superadmin/sales-partners');
+    return data as SalesPartner[];
+  },
+
+  async createSalesPartner(payload: SalesPartnerInput) {
+    const { data } = await api.post('/superadmin/sales-partners', payload);
+    return data as SalesPartner;
+  },
+
+  async updateSalesPartner(id: string, payload: SalesPartnerInput) {
+    const { data } = await api.put(`/superadmin/sales-partners/${id}`, payload);
+    return data as SalesPartner;
+  },
+
+  async getTenantSalesPartner(tenantId: string) {
+    const { data } = await api.get(`/superadmin/tenants/${tenantId}/sales-partner`);
+    return data as TenantSalesPartner;
+  },
+
+  async setTenantSalesPartner(tenantId: string, salesPartnerId: string | null, assignedFrom?: string | null) {
+    const { data } = await api.patch(`/superadmin/tenants/${tenantId}/sales-partner`, { salesPartnerId, assignedFrom: assignedFrom || null });
+    return data as TenantSalesPartner;
+  },
+
+  async getSalesCommissions(month: string, salesPartnerId?: string) {
+    const { data } = await api.get('/superadmin/sales-commissions', { params: { month, salesPartnerId } });
+    return data as SalesCommissionReport;
+  },
+
+  async downloadSalesCommissionsCsv(month: string) {
+    const res = await api.get('/superadmin/sales-commissions', { params: { month, format: 'csv' }, responseType: 'blob' });
+    return res.data as Blob;
   },
 };
 
