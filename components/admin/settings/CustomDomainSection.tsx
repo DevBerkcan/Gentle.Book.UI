@@ -1,6 +1,6 @@
 // components/admin/settings/CustomDomainSection.tsx
 // "Eigene Domain" section for /admin/settings (Agency-exklusiv). Lets the tenant request their
-// own domain instead of a gentlebook.de link. There is no automatic Vercel provisioning yet (see
+// own domain instead of an app.gentlebook.de link. There is no automatic Vercel provisioning yet (see
 // Agency-Ausbau-Runde-2 plan) — a SuperAdmin adds the domain by hand and flips the status once
 // it's live, this section just shows the current request status.
 "use client";

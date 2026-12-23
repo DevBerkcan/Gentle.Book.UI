@@ -4,10 +4,10 @@ import { Calendar, Instagram, MapPin, MessageCircle } from "lucide-react";
 export const siteConfig = {
   title: "GentleBook",
   description: "Das Buchungssystem für Salons, Beauty & mehr",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://app.gentlebook.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://app.gentlebook.de",
 };
 
-const legalSiteUrl = (process.env.NEXT_PUBLIC_LEGAL_SITE_URL || "https://gentlebook-website.vercel.app").replace(/\/$/, "");
+const legalSiteUrl = (process.env.NEXT_PUBLIC_LEGAL_SITE_URL || "https://gentlebook.de").replace(/\/$/, "");
 
 export const legalConfig = {
   baseUrl: legalSiteUrl,

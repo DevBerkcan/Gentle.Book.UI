@@ -8,12 +8,14 @@ import type { NextRequest } from "next/server";
 
 // ── Eigene Domain (Agency) ────────────────────────────────────────────────
 // Maps a verified custom domain's Host header to the tenant's booking slug and rewrites
-// internally to /booking/{slug} — the visitor never sees the gentlebook.de path. Module-scope
+// internally to /booking/{slug} — the visitor never sees the app.gentlebook.de path. Module-scope
 // cache (per Edge instance, short TTL) so this doesn't add a backend round-trip to every request;
 // worst case a stale/negative entry self-corrects within CACHE_TTL_MS.
 const domainCache = new Map<string, { slug: string | null; expiresAt: number }>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const KNOWN_HOSTS = ["gentlebook.de", "www.gentlebook.de", "localhost", "gentle-book-ui.vercel.app"];
+// app.gentlebook.de is the app's own domain. gentlebook.de / www.gentlebook.de stay listed for the
+// transition period (they now serve the marketing site, which redirects app paths here).
+const KNOWN_HOSTS = ["app.gentlebook.de", "gentlebook.de", "www.gentlebook.de", "localhost", "gentle-book-ui.vercel.app"];
 
 async function resolveCustomDomainSlug(host: string): Promise<string | null> {
   const cached = domainCache.get(host);
