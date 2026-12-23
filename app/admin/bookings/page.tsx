@@ -649,7 +649,7 @@ export default function AdminBookingsPage() {
       <div className="flex justify-between items-start mb-3">
         <div>
           <div className="font-mono text-xs font-semibold text-gb-textSecondary">{booking.bookingNumber}</div>
-          <div className="font-semibold text-[#1E1E1E] mt-0.5 flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
+          <div className="font-semibold text-[#1E1E1E] mt-0.5 flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.checkedInAt ? <span title="Per Check-in als angekommen markiert" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> angekommen</span> : booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
           {booking.bookingContactName && (
             <div className="text-xs text-gb-textSecondary italic">
               {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}
@@ -1186,7 +1186,7 @@ export default function AdminBookingsPage() {
                             <div className="text-xs text-gb-textSecondary">{booking.startTime} – {booking.endTime}</div>
                           </td>
                           <td className="px-5 py-4">
-                            <div className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
+                            <div className="font-semibold text-[#1E1E1E] text-sm flex items-center gap-1.5 flex-wrap">{booking.customerName} <CustomerHistoryChip isNew={booking.isNewCustomer} previousVisits={booking.previousVisits} />{booking.checkedInAt ? <span title="Per Check-in als angekommen markiert" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> angekommen</span> : booking.attendanceConfirmedAt && <span title="Kommt – in der Erinnerung bestätigt" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#047857]"><CheckCircle2 size={13} /> kommt</span>}</div>
                             {booking.bookingContactName && (
                               <div className="text-xs text-gb-textSecondary italic">
                                 {fillTemplate(t.admin.bookingsPage.bookedAsTemplate, { name: booking.bookingContactName })}
