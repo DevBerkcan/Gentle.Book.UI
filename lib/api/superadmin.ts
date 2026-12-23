@@ -128,6 +128,10 @@ export interface SalesPartner {
   isActive: boolean;
   notes: string | null;
   createdAt: string;
+  hasPortalAccess?: boolean;
+  invitedAt?: string | null;
+  lastLoginAt?: string | null;
+  productIds?: string[];
   studios?: SalesPartnerStudio[];
 }
 
@@ -147,9 +151,13 @@ export interface TenantSalesPartner {
 }
 
 export interface SalesCommissionLine {
+  source: 'auto' | 'manual';
+  entryId: string | null;
+  month: string;
+  productName: string;
   salesPartnerId: string;
   salesPartnerName: string;
-  tenantId: string;
+  tenantId: string | null;
   studioName: string;
   tenantSlug: string;
   invoiceNumber: string;
@@ -180,6 +188,59 @@ export interface SalesCommissionReport {
   lines: SalesCommissionLine[];
   totalInvoiceAmount: number;
   totalCommission: number;
+}
+
+export interface PartnerProductListItem {
+  id: string;
+  name: string;
+  tagline: string | null;
+  tileColor: string;
+  commissionInfo: string | null;
+  isGentleBook: boolean;
+  isPublished: boolean;
+  sortOrder: number;
+  updatedAt: string;
+  documentCount: number;
+  partnerCount: number;
+}
+
+export interface PartnerProductDocumentItem {
+  id: string;
+  title: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface PartnerProductDetail extends Omit<PartnerProductListItem, 'documentCount' | 'partnerCount'> {
+  briefing: string | null;
+  pricing: string | null;
+  websiteUrl: string | null;
+  documents: PartnerProductDocumentItem[];
+  partnerIds: string[];
+}
+
+export interface PartnerProductInput {
+  name: string;
+  tagline?: string | null;
+  tileColor?: string | null;
+  briefing?: string | null;
+  pricing?: string | null;
+  commissionInfo?: string | null;
+  websiteUrl?: string | null;
+  isGentleBook?: boolean;
+  isPublished?: boolean;
+  sortOrder?: number | null;
+}
+
+export interface PartnerStatementSummary {
+  months: { month: string; count: number; revenue: number; commission: number }[];
+  totalRevenue: number;
+  totalCommission: number;
+  totalPaidOut: number;
+  openBalance: number;
+  payouts: { id: string; paidAt: string; amount: number; note: string | null }[];
 }
 
 export const superAdminApi = {
@@ -590,6 +651,91 @@ export const superAdminApi = {
   async getSalesCommissions(month: string, salesPartnerId?: string) {
     const { data } = await api.get('/superadmin/sales-commissions', { params: { month, salesPartnerId } });
     return data as SalesCommissionReport;
+  },
+
+  // ── Partnerportal ────────────────────────────────────────────
+  async getPartnerProducts() {
+    const { data } = await api.get('/superadmin/partner-products');
+    return data as PartnerProductListItem[];
+  },
+
+  async getPartnerProduct(id: string) {
+    const { data } = await api.get(`/superadmin/partner-products/${id}`);
+    return data as PartnerProductDetail;
+  },
+
+  async createPartnerProduct(payload: PartnerProductInput) {
+    const { data } = await api.post('/superadmin/partner-products', payload);
+    return data as { id: string };
+  },
+
+  async updatePartnerProduct(id: string, payload: PartnerProductInput) {
+    const { data } = await api.put(`/superadmin/partner-products/${id}`, payload);
+    return data as { id: string };
+  },
+
+  async deletePartnerProduct(id: string) {
+    await api.delete(`/superadmin/partner-products/${id}`);
+  },
+
+  async uploadPartnerProductDocument(productId: string, file: File, title?: string) {
+    const form = new FormData();
+    form.append('file', file);
+    if (title) form.append('title', title);
+    const { data } = await api.post(`/superadmin/partner-products/${productId}/documents`, form);
+    return data as PartnerProductDocumentItem;
+  },
+
+  async downloadPartnerProductDocument(productId: string, doc: PartnerProductDocumentItem) {
+    const res = await api.get(`/superadmin/partner-products/${productId}/documents/${doc.id}`, { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data as Blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = doc.fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  async deletePartnerProductDocument(productId: string, documentId: string) {
+    await api.delete(`/superadmin/partner-products/${productId}/documents/${documentId}`);
+  },
+
+  async setSalesPartnerProducts(partnerId: string, productIds: string[]) {
+    const { data } = await api.put(`/superadmin/sales-partners/${partnerId}/products`, { productIds });
+    return data as { productIds: string[] };
+  },
+
+  async inviteSalesPartner(partnerId: string) {
+    const { data } = await api.post(`/superadmin/sales-partners/${partnerId}/invite`);
+    return data as { message: string; invitedAt: string };
+  },
+
+  async getSalesPartnerStatement(partnerId: string) {
+    const { data } = await api.get(`/superadmin/sales-partners/${partnerId}/statement`);
+    return data as PartnerStatementSummary;
+  },
+
+  async getSalesPartnerStatementMonth(partnerId: string, month: string) {
+    const { data } = await api.get(`/superadmin/sales-partners/${partnerId}/statement/${month}`);
+    return data as SalesCommissionLine[];
+  },
+
+  async addSalesCommissionEntry(partnerId: string, payload: { month: string; productId: string | null; customerName: string; description?: string | null; revenue: number; commission?: number | null }) {
+    const { data } = await api.post(`/superadmin/sales-partners/${partnerId}/entries`, payload);
+    return data as { id: string; commission: number };
+  },
+
+  async deleteSalesCommissionEntry(partnerId: string, entryId: string) {
+    await api.delete(`/superadmin/sales-partners/${partnerId}/entries/${entryId}`);
+  },
+
+  async addSalesCommissionPayout(partnerId: string, payload: { amount: number; paidAt?: string | null; note?: string | null }) {
+    const { data } = await api.post(`/superadmin/sales-partners/${partnerId}/payouts`, payload);
+    return data as { id: string };
+  },
+
+  async deleteSalesCommissionPayout(partnerId: string, payoutId: string) {
+    await api.delete(`/superadmin/sales-partners/${partnerId}/payouts/${payoutId}`);
   },
 
   async downloadSalesCommissionsCsv(month: string) {

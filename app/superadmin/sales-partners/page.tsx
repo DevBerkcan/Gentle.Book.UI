@@ -161,7 +161,7 @@ export default function SalesPartnersPage() {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-lg bg-gray-50 p-4">
-                <p className="text-xs text-gray-500">Bezahlte Abo-Beträge geworbener Studios</p>
+                <p className="text-xs text-gray-500">Umsatz der geworbenen Kunden</p>
                 <p className="text-2xl font-bold text-gray-900">{eur(report.totalInvoiceAmount)}</p>
               </div>
               <div className="rounded-lg bg-[#6355E4]/5 p-4">
@@ -190,7 +190,8 @@ export default function SalesPartnersPage() {
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="text-left text-xs text-gray-500 border-b border-gray-100">
-                              <th className="px-4 py-2 font-medium">Studio</th>
+                              <th className="px-4 py-2 font-medium">Produkt</th>
+                              <th className="px-4 py-2 font-medium">Kunde</th>
                               <th className="px-4 py-2 font-medium">Bezahlt am</th>
                               <th className="px-4 py-2 font-medium">Paket</th>
                               <th className="px-4 py-2 font-medium">Rhythmus</th>
@@ -200,9 +201,10 @@ export default function SalesPartnersPage() {
                           </thead>
                           <tbody>
                             {lines.map(l => (
-                              <tr key={l.invoiceNumber} className="border-b border-gray-50 last:border-0">
-                                <td className="px-4 py-2"><Link href={`/superadmin/tenants/${l.tenantId}`} className="text-[#6355E4] hover:underline">{l.studioName}</Link></td>
-                                <td className="px-4 py-2 text-gray-600">{date(l.issueDate)}</td>
+                              <tr key={l.entryId ?? l.invoiceNumber} className="border-b border-gray-50 last:border-0">
+                                <td className="px-4 py-2 text-gray-600">{l.productName}</td>
+                                <td className="px-4 py-2">{l.tenantId ? <Link href={`/superadmin/tenants/${l.tenantId}`} className="text-[#6355E4] hover:underline">{l.studioName}</Link> : l.studioName}</td>
+                                <td className="px-4 py-2 text-gray-600">{l.source === 'manual' ? 'manuell' : date(l.issueDate)}</td>
                                 <td className="px-4 py-2 text-gray-600">{l.planName}</td>
                                 <td className="px-4 py-2 text-gray-600">{l.interval}</td>
                                 <td className="px-4 py-2 text-right text-gray-900">{eur(l.invoiceAmount)}</td>
@@ -224,9 +226,9 @@ export default function SalesPartnersPage() {
 
         <p className="flex items-start gap-2 text-xs text-gray-500">
           <Info size={14} className="mt-0.5 shrink-0" />
-          Grundlage sind die bezahlten Abo-Rechnungen der geworbenen Studios ab dem Tag der Zuordnung: Monatskunden zählen jeden Monat,
+          GentleBook: Grundlage sind die bezahlten Abo-Rechnungen der geworbenen Studios ab dem Tag der Zuordnung: Monatskunden zählen jeden Monat,
           Jahreskunden einmal im Monat der Jahreszahlung. Testphasen und KI-Zusatzpakete zählen nicht; nach einer Kündigung endet die Provision mit der letzten Zahlung.
-          Zugeordnet wird im Studio im Reiter „Abo“ unter „Geworben von“.
+          Zugeordnet wird im Studio im Reiter „Abo“ unter „Geworben von“. Umsätze anderer Produkte und Auszahlungen erfasst du beim jeweiligen Vertriebspartner.
         </p>
       </div>
 
@@ -243,7 +245,10 @@ export default function SalesPartnersPage() {
               <div key={p.id} className="py-4 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-gray-900">{p.name}</span>
+                    <Link href={`/superadmin/sales-partners/${p.id}`} className="font-medium text-gray-900 hover:text-[#6355E4] hover:underline">{p.name}</Link>
+                    {p.hasPortalAccess
+                      ? <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700">Portal aktiv</span>
+                      : p.invitedAt ? <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">eingeladen</span> : null}
                     <span className="text-xs px-2 py-0.5 rounded-full bg-[#6355E4]/10 text-[#6355E4]">{p.commissionPercent.toLocaleString('de-DE')} %</span>
                     {!p.isActive && <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">inaktiv</span>}
                   </div>
