@@ -17,6 +17,8 @@ interface EmployeeSelectorProps {
   onBack: () => void;
   tenantSlug?: string;
   primaryColor?: string;
+  /** Kombi-Termin: only people who offer the main service AND every extra are shown. */
+  extraServiceIds?: string[];
 }
 
 function lighten(hex: string, amount = 0.85) {
@@ -37,6 +39,7 @@ export function EmployeeSelector({
   onBack,
   tenantSlug,
   primaryColor = "#6355E4",
+  extraServiceIds,
 }: EmployeeSelectorProps) {
   const { t } = useTranslation();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -45,6 +48,8 @@ export function EmployeeSelector({
   const [hasAutoSelected, setHasAutoSelected] = useState(false);
 
   const lightBg = lighten(primaryColor, 0.90);
+
+  const extrasKey = (extraServiceIds ?? []).join(",");
 
   const handleSelect = useCallback((employee: Employee) => { onSelect(employee); }, [onSelect]);
 
@@ -57,7 +62,12 @@ export function EmployeeSelector({
       }
       if (isMounted) { setLoading(true); setError(null); }
       try {
-        const data = await getEmployeesByService(selectedService.id, tenantSlug);
+        let data = await getEmployeesByService(selectedService.id, tenantSlug);
+        const extras = extrasKey ? extrasKey.split(",") : [];
+        if (extras.length) {
+          const lists = await Promise.all(extras.map((id) => getEmployeesByService(id, tenantSlug)));
+          data = data.filter((e) => lists.every((list) => list.some((x) => x.id === e.id)));
+        }
         if (isMounted) {
           setEmployees(data);
           if (data.length === 1 && !hasAutoSelected && !selectedEmployee) {
@@ -73,9 +83,9 @@ export function EmployeeSelector({
     }
     loadEmployees();
     return () => { isMounted = false; };
-  }, [selectedService?.id, handleSelect, hasAutoSelected, selectedEmployee, t.booking.errorLoadingEmployees, t.booking.noServiceSelected, tenantSlug]);
+  }, [selectedService?.id, extrasKey, handleSelect, hasAutoSelected, selectedEmployee, t.booking.errorLoadingEmployees, t.booking.noServiceSelected, tenantSlug]);
 
-  useEffect(() => { setHasAutoSelected(false); }, [selectedService?.id]);
+  useEffect(() => { setHasAutoSelected(false); }, [selectedService?.id, extrasKey]);
 
   if (loading) {
     return (
