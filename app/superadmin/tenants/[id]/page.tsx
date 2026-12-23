@@ -426,7 +426,7 @@ export default function TenantDetailPage() {
   async function handlePurchaseAiBudgetPackage(additionalBudgetUsd: number, priceEur: number, packageLabel: string) {
     const ok = await confirm({
       title: `${packageLabel} buchen?`,
-      message: `+${additionalBudgetUsd}$ KI-Budget wird sofort freigeschaltet. Eine Rechnung über ${priceEur}€ wird per E-Mail an das Studio versendet.`,
+      message: `+${additionalBudgetUsd}$ KI-Budget wird sofort freigeschaltet und gilt bis Monatsende; ab dem 1. gilt wieder das normale Monatsbudget. Eine Rechnung über ${priceEur}€ wird per E-Mail an das Studio versendet. Eine offene Anfrage des Studios wird damit als erledigt geschlossen.`,
       confirmLabel: 'Buchen',
       cancelLabel: 'Abbrechen',
       variant: 'info',
@@ -1124,6 +1124,9 @@ export default function TenantDetailPage() {
                             {aiUsage.budget.percentUsed}%
                           </p>
                           <p className="text-xs text-gray-400">von {aiUsage.budget.monthlyBudgetUsd.toLocaleString('de-DE', { minimumFractionDigits: 2 })} $ Budget</p>
+                          {!!aiUsage.budget.periodTopUpUsd && (
+                            <p className="text-[11px] text-[#6355E4]">davon +{aiUsage.budget.periodTopUpUsd.toLocaleString('de-DE', { minimumFractionDigits: 2 })} $ Paket bis Monatsende</p>
+                          )}
                         </div>
                       </div>
                       {aiUsage.budget.isHardCapped && (
@@ -1132,7 +1135,7 @@ export default function TenantDetailPage() {
                         </div>
                       )}
                       <div className="rounded-lg border border-gray-200 p-3 space-y-2">
-                        <p className="text-xs font-semibold text-gray-700">KI-Budget-Paket verkaufen (sofort freigeschaltet + Rechnung per Mail)</p>
+                        <p className="text-xs font-semibold text-gray-700">KI-Budget-Paket verkaufen (sofort freigeschaltet, gilt bis Monatsende, Rechnung per Mail)</p>
                         <div className="grid grid-cols-3 gap-2">
                           {[
                             { label: 'Paket A', usd: 20, eur: 20 },
@@ -1161,6 +1164,9 @@ export default function TenantDetailPage() {
                           {aiUsage.pendingBudgetRequest.requested.note && (
                             <p className="text-xs text-amber-700 italic">„{aiUsage.pendingBudgetRequest.requested.note}"</p>
                           )}
+                          <p className="text-[11px] text-amber-700">
+                            Für diesen Monat: passendes Paket oben verkaufen – das schließt die Anfrage. „Genehmigen“ erhöht das Monatsbudget dauerhaft.
+                          </p>
                           <div className="flex gap-2">
                             <button
                               onClick={() => handleApproveBudgetRequest(aiUsage.pendingBudgetRequest!.id, aiUsage.pendingBudgetRequest!.requested.requestedBudgetUsd)}

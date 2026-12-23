@@ -587,6 +587,10 @@ export interface TenantAiUsageDetail {
   budget: {
     monthlyBudgetUsd: number;
     isCustomOverride: boolean;
+    /** Regular monthly budget without this month's package top-up. */
+    baseMonthlyBudgetUsd?: number;
+    /** Package top-up for the current month only; cleared on the 1st. */
+    periodTopUpUsd?: number;
     currentPeriodCostUsd: number;
     percentUsed: number;
     isHardCapped: boolean;
