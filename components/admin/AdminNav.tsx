@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, BookOpen, Ban, LogOut,
   Users, Scissors, Settings, CreditCard, Link2,
   BarChart3, Menu, X, ChevronRight, ChevronLeft, MessageSquare, Inbox, ClipboardList, Bot, KeyRound, Star, FileText as IntakeIcon, Ticket,
-  Calculator, ExternalLink, BellRing, ShieldCheck, UserPlus,
+  Calculator, ExternalLink, BellRing, ShieldCheck, UserPlus, ScanLine,
 } from "lucide-react";
 import { GentleBookMark } from "@/components/admin/GentleBookLogo";
 import { NotificationBell } from "@/components/admin/NotificationBell";
@@ -159,6 +159,7 @@ export function AdminNav() {
         { href: "/admin/employee-dashboard", label: t.admin.myArea,       icon: LayoutDashboard },
         { href: "/admin/calendar",           label: t.admin.myCalendar,   icon: Calendar },
         { href: "/admin/bookings",           label: t.admin.bookings,     icon: BookOpen },
+        { href: "/admin/check-in",           label: t.admin.checkIn,      icon: ScanLine },
         { href: "/admin/blocked-slots",      label: t.admin.absences,     icon: Ban },
         ...(walkInActive ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),
         ...(requestsActive ? [{ href: "/admin/requests", label: "Anfragen", icon: Inbox }] : []),
@@ -174,6 +175,7 @@ export function AdminNav() {
         { href: "/admin/dashboard",    label: t.admin.dashboard, icon: LayoutDashboard },
         { href: "/admin/calendar",     label: t.admin.calendar,  icon: Calendar },
         { href: "/admin/bookings",     label: t.admin.bookings,  icon: BookOpen },
+        { href: "/admin/check-in",     label: t.admin.checkIn,   icon: ScanLine },
         { href: "/admin/waitlist",     label: t.admin.waitlist,  icon: ClipboardList },
         { href: "/admin/customers",    label: t.admin.customers, icon: Users },
         ...(showWalkIn ? [{ href: "/admin/walk-in", label: "Walk-in-Liste", icon: UserPlus }] : []),

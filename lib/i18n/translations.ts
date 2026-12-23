@@ -181,6 +181,7 @@ export const translations = {
       // Sidebar nav items not already covered above
       aiServiceFinder: "KI & Service Finder",
       waitlist: "Warteliste",
+      checkIn: "Check-in",
       reviews: "Bewertungen",
       intakeForm: "Formulare",
       apiAccess: "API-Zugang",
@@ -2180,6 +2181,7 @@ export const translations = {
       // Sidebar nav items not already covered above
       aiServiceFinder: "AI & Service Finder",
       waitlist: "Waitlist",
+      checkIn: "Check-in",
       reviews: "Reviews",
       intakeForm: "Forms",
       apiAccess: "API Access",

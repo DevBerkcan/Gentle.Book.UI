@@ -16,6 +16,7 @@
     { "src": "/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Check-in", "url": "/admin/check-in", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }] },
     { "name": "Kalender", "url": "/admin/calendar", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }] },
     { "name": "Buchungen", "url": "/admin/bookings", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }] },
     { "name": "Kunden", "url": "/admin/customers", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }] }
