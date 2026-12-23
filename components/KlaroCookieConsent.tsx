@@ -131,9 +131,9 @@ export const KlaroCookieConsent = () => {
 
   return (
     <>
-      {/* Klaro JavaScript vom CDN */}
+      {/* Vom eigenen Server: Vor der Auswahl darf kein Drittanbieter abgerufen werden. */}
       <Script
-        src="https://cdn.jsdelivr.net/npm/klaro@0.7.18/dist/klaro.js"
+        src="/vendor/klaro-0.7.18/klaro.js"
         strategy="afterInteractive"
       />
     </>
