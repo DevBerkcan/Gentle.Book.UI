@@ -122,6 +122,7 @@ interface TenantSettings {
   cancellationHoursNotice: number;
   cancellationFeePercent: number;
   allowCustomerReschedule: boolean;
+  allowMultiServiceBooking?: boolean;
   logoUrl?: string;
   legalCompanyName?: string;
   billingStreet?: string;
@@ -217,6 +218,7 @@ export default function AdminSettingsPage() {
     cancellationHoursNotice: 0,
     cancellationFeePercent: 0,
     allowCustomerReschedule: true,
+    allowMultiServiceBooking: true,
     logoUrl: '',
     legalCompanyName: '',
     billingStreet: '',
@@ -1111,6 +1113,15 @@ export default function AdminSettingsPage() {
                 <span>
                   <span className="block text-sm font-medium text-[#14162B]">{t.admin.settingsPage.allowRescheduleLabel}</span>
                   <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowRescheduleDesc}</span>
+                </span>
+              </label>
+              <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={settings.allowMultiServiceBooking !== false}
+                  onChange={(e) => set('allowMultiServiceBooking', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#6355E4]" />
+                <span>
+                  <span className="block text-sm font-medium text-[#14162B]">{t.admin.settingsPage.allowMultiServiceLabel}</span>
+                  <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowMultiServiceDesc}</span>
                 </span>
               </label>
             </div>
