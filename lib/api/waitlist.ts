@@ -13,6 +13,11 @@ export interface WaitlistEntry {
   preferredDate?: string;
   preferredStartTime?: string;
   preferredEndTime?: string;
+  /** Flexible waitlist: last day of the wish period. */
+  preferredDateTo?: string | null;
+  /** Allowed weekdays, bit mask 1 << day (0 = Sunday … 6 = Saturday); 0 = any. */
+  preferredWeekdays?: number;
+  reservedDate?: string | null;
   reservedStartTime?: string;
   reservationExpiresAt?: string;
   serviceName?: string;
@@ -30,6 +35,10 @@ export interface JoinWaitlistDto {
   preferredDate?: string;
   preferredStartTime?: string;
   preferredEndTime?: string;
+  /** Flexible waitlist: last day of the wish period (max. 30 days). */
+  preferredDateTo?: string;
+  /** Allowed weekdays, bit mask 1 << day (0 = Sunday … 6 = Saturday); 0 = any. */
+  preferredWeekdays?: number;
 }
 
 /** Public: customer joins the waitlist (no auth needed) */

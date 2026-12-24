@@ -260,6 +260,8 @@ export default function AdminWaitlistPage() {
                         <span className="flex items-center gap-1">
                           <Calendar size={11} />
                           {new Date(entry.preferredDate).toLocaleDateString(dateLocale)}
+                          {entry.preferredDateTo && ` – ${new Date(entry.preferredDateTo).toLocaleDateString(dateLocale)}`}
+                          {!!entry.preferredWeekdays && ` · ${t.booking.waitlistWeekdayShort.filter((_, i) => (entry.preferredWeekdays! & (1 << i)) !== 0).join(', ')}`}
                           {entry.preferredStartTime
                             ? ` · ${entry.preferredStartTime}${entry.preferredEndTime ? `–${entry.preferredEndTime}` : ''}${s.hourSuffix ? ` ${s.hourSuffix}` : ''}`
                             : ` · ${s.flexible}`}
