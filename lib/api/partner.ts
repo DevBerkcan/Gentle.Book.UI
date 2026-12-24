@@ -9,6 +9,12 @@ const TOKEN_KEY = 'partner_token';
 const USER_KEY = 'partner_user';
 
 export interface PartnerUser { id: string; name: string; email: string }
+export interface PartnerMe extends PartnerUser {
+  commissionPercent: number;
+  /** Personal trial sign-up link on gentlebook.de; studios signing up through it are assigned automatically. */
+  referralCode: string | null;
+  referralUrl: string | null;
+}
 
 export const partnerSession = {
   getToken: () => (typeof window === 'undefined' ? null : window.localStorage.getItem(TOKEN_KEY)),
@@ -132,7 +138,7 @@ export const partnerApi = {
   },
   async me() {
     const { data } = await client.get('/partner/me');
-    return data as PartnerUser & { commissionPercent: number };
+    return data as PartnerMe;
   },
   async products() {
     const { data } = await client.get('/partner/products');

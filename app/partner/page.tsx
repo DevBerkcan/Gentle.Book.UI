@@ -4,16 +4,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, FileText, Loader2, Wallet } from 'lucide-react';
-import { partnerApi, partnerSession, PartnerProductTile, PartnerStatement, eur } from '@/lib/api/partner';
+import { partnerApi, partnerSession, PartnerMe, PartnerProductTile, PartnerStatement, eur } from '@/lib/api/partner';
+import ReferralCard from '@/components/partner/ReferralCard';
 
 export default function PartnerHomePage() {
   const [products, setProducts] = useState<PartnerProductTile[] | null>(null);
   const [statement, setStatement] = useState<PartnerStatement | null>(null);
+  const [me, setMe] = useState<PartnerMe | null>(null);
   const name = partnerSession.getUser()?.name ?? '';
 
   useEffect(() => {
     partnerApi.products().then(setProducts).catch(() => setProducts([]));
     partnerApi.statement().then(setStatement).catch(() => {});
+    partnerApi.me().then(setMe).catch(() => {});
   }, []);
 
   const current = statement?.months[0];
@@ -71,6 +74,8 @@ export default function PartnerHomePage() {
           ))}
         </div>
       )}
+
+      {me?.referralUrl && me.referralCode && <ReferralCard url={me.referralUrl} code={me.referralCode} />}
     </div>
   );
 }

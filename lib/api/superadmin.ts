@@ -131,6 +131,8 @@ export interface SalesPartner {
   hasPortalAccess?: boolean;
   invitedAt?: string | null;
   lastLoginAt?: string | null;
+  referralCode?: string | null;
+  referralUrl?: string | null;
   productIds?: string[];
   studios?: SalesPartnerStudio[];
 }
@@ -713,6 +715,11 @@ export const superAdminApi = {
   async inviteSalesPartner(partnerId: string) {
     const { data } = await api.post(`/superadmin/sales-partners/${partnerId}/invite`);
     return data as { message: string; invitedAt: string };
+  },
+
+  async renewSalesPartnerReferralCode(partnerId: string) {
+    const { data } = await api.post(`/superadmin/sales-partners/${partnerId}/referral-code`);
+    return data as { referralCode: string; referralUrl: string };
   },
 
   async getSalesPartnerStatement(partnerId: string) {
