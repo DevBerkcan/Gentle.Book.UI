@@ -138,7 +138,7 @@ export default function PartnerStatementPage() {
                 <li key={i} className="py-2 text-sm flex items-center justify-between gap-3">
                   <span className="text-gray-900">{c.name}</span>
                   <span className="text-gray-500 text-right">
-                    {c.plan ?? '–'}{c.interval === 'Yearly' ? ' · jährlich' : c.interval === 'Monthly' ? ' · monatlich' : ''} · {STATUS[c.status ?? ''] ?? c.status ?? '–'}
+                    {c.plan === 'Trial' ? 'Test' : c.plan ?? '–'}{c.plan === 'Trial' ? '' : c.interval === 'Yearly' ? ' · jährlich' : c.interval === 'Monthly' ? ' · monatlich' : ''} · {STATUS[c.status ?? ''] ?? c.status ?? '–'}
                   </span>
                 </li>
               ))}

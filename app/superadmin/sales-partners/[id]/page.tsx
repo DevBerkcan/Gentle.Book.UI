@@ -5,7 +5,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Loader2, Mail, ChevronDown, ChevronRight, Trash2, Plus, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, ChevronDown, ChevronRight, Trash2, Plus, CheckCircle2, Clock, Link2, RefreshCw } from 'lucide-react';
 import {
   superAdminApi, SalesPartner, PartnerProductListItem, PartnerStatementSummary, SalesCommissionLine,
 } from '@/lib/api/superadmin';
@@ -64,6 +64,17 @@ export default function SalesPartnerDetailPage() {
       note('invite', true, r.message);
       await loadPartner();
     } catch (e) { note('invite', false, err(e, 'Senden fehlgeschlagen.')); }
+    setBusy(null);
+  }
+
+  async function renewReferral() {
+    if (!confirm('Neuen Empfehlungslink erzeugen? Der bisherige Link und QR-Code ordnen danach keine neuen Anmeldungen mehr zu. Bereits zugeordnete Studios bleiben beim Partner.')) return;
+    setBusy('referral');
+    try {
+      await superAdminApi.renewSalesPartnerReferralCode(id);
+      note('referral', true, 'Neuer Link erzeugt. Der Partner sieht ihn im Partnerportal.');
+      await loadPartner();
+    } catch (e) { note('referral', false, err(e, 'Fehlgeschlagen.')); }
     setBusy(null);
   }
 
@@ -168,6 +179,24 @@ export default function SalesPartnerDetailPage() {
           {!partner.email && <p className="text-xs text-gray-500">Für die Einladung braucht der Partner eine E-Mail-Adresse.</p>}
           <p className="text-xs text-gray-500">Der Link ist 7 Tage gültig. Ein neuer Link macht ältere ungültig.</p>
           <Msg k="invite" />
+        </section>
+
+        <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-3 lg:col-span-2 lg:order-last">
+          <h2 className="font-semibold text-gray-900 inline-flex items-center gap-2"><Link2 size={16} className="text-[#6355E4]" /> Empfehlungslink</h2>
+          {partner.referralUrl ? (
+            <p className="text-sm font-mono break-all text-gray-800 bg-gray-50 rounded-lg px-3 py-2">{partner.referralUrl}</p>
+          ) : (
+            <p className="text-sm text-gray-500">Noch kein Link.</p>
+          )}
+          <p className="text-xs text-gray-500">
+            Studios, die ihren Test über diesen Link anfragen, werden diesem Partner automatisch zugeordnet („Geworben von“).
+            Bereits zugeordnete Studios werden nie umgehängt. Bei deaktivierten Partnern ordnet der Link nichts mehr zu.
+          </p>
+          <button onClick={renewReferral} disabled={busy === 'referral'}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            {busy === 'referral' ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Neuen Link erzeugen
+          </button>
+          <Msg k="referral" />
         </section>
 
         <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-3">
