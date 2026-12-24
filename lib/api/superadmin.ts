@@ -353,6 +353,12 @@ export const superAdminApi = {
     return data as TenantNisvStatus;
   },
 
+  // Support: turns off a studio admin's two-factor sign-in (phone and recovery codes lost).
+  async resetUserTwoFactor(tenantId: string, userId: string) {
+    const { data } = await api.post(`/superadmin/tenants/${tenantId}/users/${userId}/reset-2fa`);
+    return data as { reset: boolean; message: string };
+  },
+
   async resendWelcomeEmail(tenantId: string) {
     const { data } = await api.post(`/superadmin/tenants/${tenantId}/resend-welcome`);
     return data as { sent: boolean; sentTo: string };

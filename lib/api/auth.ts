@@ -35,6 +35,14 @@ export interface TenantAdminLoginResponse {
   success: boolean;
   token: string;
   mustChangePassword?: boolean;
+  /** Set when the admin has two-factor on: the code step (tenantAdminLoginTwoFactor) follows. */
+  twoFactorRequired?: boolean;
+  challengeToken?: string;
+  /** Set after the code step when a recovery code was used, or how many are left. */
+  usedRecoveryCode?: boolean;
+  recoveryCodesLeft?: number | null;
+  /** The code step's challenge expired: back to email and password. */
+  expired?: boolean;
   user: {
     id: string;
     email: string;
@@ -90,6 +98,10 @@ export const authApi = {
       const response = await api.post('/auth/login', credentials);
       const data = response.data;
 
+      if (data.twoFactorRequired && data.challengeToken) {
+        return { success: false, twoFactorRequired: true, challengeToken: data.challengeToken, token: '', user: null };
+      }
+
       if (data.token && data.user) {
         return {
           success: true,
@@ -112,6 +124,29 @@ export const authApi = {
       return {
         success: false,
         message: error.response?.data?.message,
+        token: '',
+        user: null,
+      };
+    }
+  },
+
+  // Second login step for admins with two-factor on.
+  tenantAdminLoginTwoFactor: async (challengeToken: string, code: string): Promise<TenantAdminLoginResponse> => {
+    try {
+      const { data } = await api.post('/auth/login/2fa', { challengeToken, code });
+      return {
+        success: true,
+        token: data.token,
+        mustChangePassword: data.mustChangePassword ?? false,
+        user: data.user,
+        usedRecoveryCode: data.usedRecoveryCode,
+        recoveryCodesLeft: data.recoveryCodesLeft,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message,
+        expired: !!error.response?.data?.expired,
         token: '',
         user: null,
       };
@@ -153,5 +188,29 @@ export const authApi = {
         message: error.response?.data?.message || 'Fehler bei der Passwortänderung',
       };
     }
+  },
+};
+
+// ── Two-factor management (Einstellungen → Zwei-Faktor-Anmeldung) ──
+export const twoFactorApi = {
+  async status() {
+    const { data } = await api.get('/auth/2fa');
+    return data as { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number };
+  },
+  async setup() {
+    const { data } = await api.post('/auth/2fa/setup', {});
+    return data as { secret: string; otpauthUri: string };
+  },
+  async enable(code: string) {
+    const { data } = await api.post('/auth/2fa/enable', { code });
+    return data as { enabled: true; recoveryCodes: string[] };
+  },
+  async disable(password: string, code: string) {
+    const { data } = await api.post('/auth/2fa/disable', { password, code });
+    return data as { enabled: false };
+  },
+  async renewRecoveryCodes(code: string) {
+    const { data } = await api.post('/auth/2fa/recovery-codes', { code });
+    return data as { recoveryCodes: string[] };
   },
 };

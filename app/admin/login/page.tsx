@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, User, Eye, EyeOff, Mail, Building2, ArrowRight } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, Mail, Building2, ArrowRight, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { ShimmerButton } from '@/components/ui/shimmer-button';
@@ -19,7 +19,11 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next');
-  const { login, tenantAdminLogin } = useAuth();
+  const { login, tenantAdminLogin, tenantAdminLoginTwoFactor } = useAuth();
+  const tf = t.twoFactor;
+  // Set after a correct password when the admin has two-factor on: the code step follows.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
 
   const [mode, setMode] = useState<LoginMode>(() => (searchParams.get('mode') === 'employee' ? 'employee' : 'admin'));
   const [showPassword, setShowPassword] = useState(false);
@@ -55,7 +59,10 @@ export default function AdminLoginPage() {
           email: email.trim().toLowerCase(),
           password,
         });
-        if (result.success) {
+        if (result.twoFactorRequired && result.challengeToken) {
+          setChallenge(result.challengeToken);
+          setCode('');
+        } else if (result.success) {
           router.push(resolvePostLoginRedirect({
             kind: 'admin',
             mustChangePassword: result.mustChangePassword,
@@ -77,6 +84,32 @@ export default function AdminLoginPage() {
       }
     } catch (err: any) {
       setError(err.message || s.errInvalidCredentials);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challenge) return;
+    setError('');
+    setLoading(true);
+    try {
+      const result = await tenantAdminLoginTwoFactor(challenge, code);
+      if (result.success) {
+        const lowOnCodes = result.usedRecoveryCode || (typeof result.recoveryCodesLeft === 'number' && result.recoveryCodesLeft <= 3);
+        router.push(!result.mustChangePassword && lowOnCodes
+          ? '/admin/settings?twoFactor=low#section-two-factor'
+          : resolvePostLoginRedirect({ kind: 'admin', mustChangePassword: result.mustChangePassword, next }));
+      } else {
+        if (result.expired) {
+          setChallenge(null);
+          setPassword('');
+        }
+        setError(result.message || tf.loginWrongCode);
+      }
+    } catch (err: any) {
+      setError(err.message || tf.loginWrongCode);
     } finally {
       setLoading(false);
     }
@@ -110,6 +143,38 @@ export default function AdminLoginPage() {
             <p className="text-white/40 text-sm mt-1">{s.subtitle}</p>
           </div>
 
+          {challenge ? (
+            <form onSubmit={handleCode} className="space-y-4" data-testid="admin-2fa-form">
+              <label htmlFor="admin-2fa-code" className="flex items-center gap-2 text-sm font-medium text-white/80">
+                <ShieldCheck size={16} className="text-[#17A398]" /> {tf.loginCodeLabel}
+              </label>
+              <input
+                id="admin-2fa-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+                autoFocus
+                autoComplete="one-time-code"
+                maxLength={11}
+                placeholder="123456"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-center text-lg tracking-widest text-white placeholder-white/25 outline-none focus:border-[#6355E4]/50"
+              />
+              <p className="text-xs text-white/40">{tf.loginCodeHint}</p>
+              {error && (
+                <div role="alert" className="bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3 text-sm text-red-300">{error}</div>
+              )}
+              <ShimmerButton type="submit" disabled={loading} className="w-full py-3.5 text-sm disabled:opacity-60">
+                {loading ? tf.loginChecking : <>{tf.loginConfirmBtn} <ArrowRight size={15} /></>}
+              </ShimmerButton>
+              <button
+                type="button"
+                onClick={() => { setChallenge(null); setError(''); setPassword(''); }}
+                className="w-full text-center text-sm text-white/35 hover:text-white/60 transition-colors"
+              >
+                {tf.loginBack}
+              </button>
+            </form>
+          ) : (<>
           {/* Mode tabs */}
           <div className="relative flex rounded-xl overflow-hidden bg-white/5 border border-white/10 mb-6 p-1 gap-1">
             {(['admin', 'employee'] as LoginMode[]).map((m) => (
@@ -247,6 +312,7 @@ export default function AdminLoginPage() {
               </div>
             )}
           </form>
+          </>)}
         </div>
       </motion.div>
     </div>

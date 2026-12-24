@@ -21,6 +21,7 @@ import { TeamReportsSection } from '@/components/admin/settings/TeamReportsSecti
 import { LoyaltySection } from '@/components/admin/settings/LoyaltySection';
 import { ReferralSection } from '@/components/admin/settings/ReferralSection';
 import { SupportAccessSection } from '@/components/admin/settings/SupportAccessSection';
+import { TwoFactorPanel } from '@/components/admin/settings/TwoFactorPanel';
 import { DictationSettingsSection } from '@/components/admin/settings/DictationSettingsSection';
 import { CalendarFeedPanel } from '@/components/admin/CalendarFeedPanel';
 import { RecordSummarySettingsSection } from '@/components/admin/settings/RecordSummarySettingsSection';
@@ -54,7 +55,7 @@ import {
 // warning:    #92400E on #FFFBEB / border #FDE68A
 // ─────────────────────────────────────────────────────────────────────────────
 
-function getSettingsNavItems(t: Translations, isTenantAdmin: boolean): SettingsNavItem[] {
+function getSettingsNavItems(t: Translations, isTenantAdmin: boolean, showTwoFactor: boolean): SettingsNavItem[] {
   const s = t.admin.settingsPage;
   return [
     { id: 'section-logo', label: s.logo },
@@ -73,6 +74,7 @@ function getSettingsNavItems(t: Translations, isTenantAdmin: boolean): SettingsN
     { id: 'section-no-show', label: 'Schutz vor Nichterscheinen' },
     { id: 'section-hours', label: s.openingHours },
     { id: 'section-password', label: s.changePassword },
+    ...(showTwoFactor ? [{ id: 'section-two-factor', label: t.twoFactor.sectionTitle }] : []),
     { id: 'section-calendar-feed', label: 'Kalender-Abo' },
     ...(isTenantAdmin ? [{ id: 'section-support-access', label: s.supportAccessTitle }] : []),
   ];
@@ -526,7 +528,7 @@ export default function AdminSettingsPage() {
     setSettings((s) => ({ ...s, [key]: value }));
 
   const days = getDays(t);
-  const navItems = getSettingsNavItems(t, isTenantAdmin);
+  const navItems = getSettingsNavItems(t, isTenantAdmin, !isEmployee);
 
   // ── Loading ───────────────────────────────────────────────────────────────
 
@@ -1361,6 +1363,18 @@ export default function AdminSettingsPage() {
               </button>
             </SectionCard>
           </form>
+
+          {!isEmployee && (
+            <SectionCard
+              id="section-two-factor"
+              icon={<ShieldCheck size={15} className="text-white" />}
+              title={t.twoFactor.sectionTitle}
+              subtitle={t.twoFactor.sectionSubtitle}
+              accentClass="bg-[#111318]"
+            >
+              <TwoFactorPanel lowCodesHint={searchParams.get('twoFactor') === 'low'} />
+            </SectionCard>
+          )}
 
           <SectionCard
             id="section-calendar-feed"

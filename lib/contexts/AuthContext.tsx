@@ -2,7 +2,18 @@
 'use client';
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { authApi, Employee, LoginCredentials, TenantAdminLoginCredentials } from '@/lib/api/auth';
+import { authApi, Employee, LoginCredentials, TenantAdminLoginCredentials, type TenantAdminLoginResponse } from '@/lib/api/auth';
+
+export interface TenantAdminLoginOutcome {
+  success: boolean;
+  message?: string;
+  mustChangePassword?: boolean;
+  twoFactorRequired?: boolean;
+  challengeToken?: string;
+  usedRecoveryCode?: boolean;
+  recoveryCodesLeft?: number | null;
+  expired?: boolean;
+}
 import { useRouter } from 'next/navigation';
 import {
   clearAuthStorage,
@@ -42,7 +53,8 @@ interface AuthContextType {
   loading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<{ success: boolean; message?: string }>;
-  tenantAdminLogin: (credentials: TenantAdminLoginCredentials) => Promise<{ success: boolean; message?: string; mustChangePassword?: boolean }>;
+  tenantAdminLogin: (credentials: TenantAdminLoginCredentials) => Promise<TenantAdminLoginOutcome>;
+  tenantAdminLoginTwoFactor: (challengeToken: string, code: string) => Promise<TenantAdminLoginOutcome>;
   logout: () => Promise<void>;
   refreshEmployee: () => Promise<void>;
   hasRole: (roles: string | string[]) => boolean;
@@ -118,10 +130,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return { success: result.success, message: result.message };
   };
 
-  // TenantAdmin login (tenantSlug + email + password)
-  const tenantAdminLogin = async (credentials: TenantAdminLoginCredentials) => {
-    const result = await authApi.tenantAdminLogin(credentials);
-
+  const startTenantSession = (result: TenantAdminLoginResponse) => {
     if (result.success && result.token && result.user) {
       const u = result.user;
       const normalized: AuthUser = {
@@ -141,8 +150,31 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setAuthUser(JSON.stringify(normalized));
       setUser(normalized);
     }
+  };
 
-    return { success: result.success, message: result.message, mustChangePassword: result.mustChangePassword };
+  const outcome = (result: TenantAdminLoginResponse): TenantAdminLoginOutcome => ({
+    success: result.success,
+    message: result.message,
+    mustChangePassword: result.mustChangePassword,
+    twoFactorRequired: result.twoFactorRequired,
+    challengeToken: result.challengeToken,
+    usedRecoveryCode: result.usedRecoveryCode,
+    recoveryCodesLeft: result.recoveryCodesLeft,
+    expired: result.expired,
+  });
+
+  // TenantAdmin login (tenantSlug + email + password)
+  const tenantAdminLogin = async (credentials: TenantAdminLoginCredentials) => {
+    const result = await authApi.tenantAdminLogin(credentials);
+    startTenantSession(result);
+    return outcome(result);
+  };
+
+  // Second step when two-factor is on (code from the app or a recovery code).
+  const tenantAdminLoginTwoFactor = async (challengeToken: string, code: string) => {
+    const result = await authApi.tenantAdminLoginTwoFactor(challengeToken, code);
+    startTenantSession(result);
+    return outcome(result);
   };
 
   const logout = async () => {
@@ -177,6 +209,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isAuthenticated: !!user,
       login,
       tenantAdminLogin,
+      tenantAdminLoginTwoFactor,
       logout,
       refreshEmployee,
       hasRole,
