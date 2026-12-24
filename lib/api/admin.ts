@@ -438,6 +438,22 @@ export interface BookingListItem {
   policyAcceptedAt?: string | null;
   /** Wallet-Check-in: customer arrived at the studio. */
   checkedInAt?: string | null;
+  /** Who does the appointment. */
+  employeeId?: string | null;
+}
+
+export interface MoveBookingRequest {
+  date: string;
+  startTime: string;
+  employeeId?: string | null;
+  notifyCustomer: boolean;
+  force?: boolean;
+}
+
+/** Drag & drop in the calendar: another time, day and/or person (409 + canOverride when the slot isn't free). */
+export async function moveBooking(bookingId: string, data: MoveBookingRequest): Promise<{ bookingDate: string; startTime: string; endTime: string }> {
+  const response = await api.post(`/admin/bookings/${bookingId}/move`, data);
+  return response.data;
 }
 
 export interface PagedResponse<T> {
