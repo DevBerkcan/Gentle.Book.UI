@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bug, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { superAdminApi, type SystemErrorsResponse } from '@/lib/api/superadmin';
 import { AppleWalletStatusCard, GoogleWalletStatusCard } from '@/components/superadmin/AppleWalletStatusCard';
+import { ReadinessCard } from '@/components/superadmin/ReadinessCard';
 
 function formatDate(s: string) {
   return new Date(s).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -33,7 +34,7 @@ export default function SystemErrorsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900"><Bug size={22} /> Systemfehler</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900"><Bug size={22} /> Systemstatus</h1>
           <p className="mt-1 text-sm text-gray-500">
             Unbehandelte API-Fehler{data ? ` seit dem letzten Neustart der API (${formatDate(data.since)})` : ''}. Jede neue Fehlerart kommt zusätzlich per E-Mail (höchstens alle 30 Minuten pro Fehlerart).
           </p>
@@ -42,6 +43,8 @@ export default function SystemErrorsPage() {
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Aktualisieren
         </button>
       </div>
+
+      <ReadinessCard />
 
       <AppleWalletStatusCard />
       <GoogleWalletStatusCard />
