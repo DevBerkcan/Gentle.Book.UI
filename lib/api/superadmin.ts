@@ -390,6 +390,12 @@ export const superAdminApi = {
     return data as ReadinessResponse;
   },
 
+  // Sends one probe to the CRM (stores nothing there): is it reachable and is the key accepted?
+  async testCrmConnection() {
+    const { data } = await api.post('/superadmin/system/crm-test');
+    return data as CrmConnectionTestResponse;
+  },
+
   // ── Email Logs ───────────────────────────────────────────────
   async getEmailLogs(params?: { tenantId?: string; status?: string; emailType?: string; page?: number; pageSize?: number }) {
     const { data } = await api.get('/superadmin/email-logs', { params });
@@ -1043,6 +1049,12 @@ export type ReadinessLevel = 'ok' | 'warning' | 'error';
 export interface ReadinessResponse {
   checkedAt: string;
   checks: { key: string; label: string; level: ReadinessLevel; detail: string }[];
+}
+
+export interface CrmConnectionTestResponse {
+  ok: boolean;
+  message: string;
+  checkedAt: string;
 }
 
 export interface SystemErrorsResponse {
