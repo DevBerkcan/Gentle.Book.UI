@@ -8,6 +8,7 @@ import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { BookingPackagePanel } from "@/components/admin/bookings/BookingPackagePanel";
 import { Calendar, momentLocalizer, Views } from "react-big-calendar";
+import { AdminAddOnPicker } from "@/components/admin/AdminAddOnPicker";
 import moment from "moment";
 import "moment/locale/de";
 import "react-big-calendar/lib/css/react-big-calendar.css";
@@ -78,6 +79,8 @@ export default function AdminCalendarPage() {
   // Friseur: services priced by hair length need the length for duration (slots) and price.
   const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
   const [manualHairLength, setManualHairLength] = useState("");
+  // Kombi-Termin: further services in the same appointment (AdminAddOnPicker).
+  const [manualExtras, setManualExtras] = useState<string[]>([]);
   useEffect(() => {
     hairLengthApi.getOptions().then((d) => setHairOptions(d.enabled ? d.services : {})).catch(() => {});
   }, []);
@@ -268,7 +271,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     try {
       setLoadingSlots(true);
       // Pass employeeId to getAvailability
-      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, manualHairLength || undefined);
+      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, manualHairLength || undefined, manualExtras);
       const available = data.availableSlots?.filter(slot => slot.isAvailable) || [];
       setAvailableSlots(available);
       setSlotsMessage(available.length === 0 ? (data.message ?? null) : null);
@@ -283,7 +286,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     } finally {
       setLoadingSlots(false);
     }
-  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualHairLength]);
+  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualHairLength, manualExtras]);
 
   useEffect(() => { void loadServices(); }, [loadServices]);
 
@@ -319,6 +322,7 @@ const resetManualBookingForm = () => {
   setSelectedSlot(null);
   setError(null);
   setEmployeeServices([]); // Add this line
+  setManualExtras([]);
   if (employees.length > 0) setSelectedEmployeeId(employees[0].id);
   setBookingForm({
     serviceId: '',
@@ -357,6 +361,7 @@ const handleCreateManualBooking = async () => {
       undefined,
       undefined,
       manualHairLength || undefined,
+      manualExtras,
     );
     const isSlotAvailable = availabilityCheck.availableSlots?.some(
       (slot: { startTime: string; isAvailable: any; }) => slot.startTime === bookingForm.startTime && slot.isAvailable
@@ -374,6 +379,7 @@ const handleCreateManualBooking = async () => {
       customerNotes: bookingForm.customerNotes?.trim() || null,
       employeeId: selectedEmployeeId || null,
       hairLength: manualHairLength || null,
+      extraServiceIds: manualExtras.length ? manualExtras : undefined,
     };
 
     let booking;
@@ -1184,6 +1190,14 @@ const handleCreateManualBooking = async () => {
     </Popover>
   )}
 </div>
+
+                      <AdminAddOnPicker
+                        serviceId={bookingForm.serviceId}
+                        employeeId={selectedEmployeeId}
+                        value={manualExtras}
+                        onChange={(ids) => { setManualExtras(ids); setBookingForm((f) => ({ ...f, startTime: '' })); }}
+                        disabled={submitting}
+                      />
 
                       {/* Friseur: Haarlänge (nur bei Leistungen mit Preis nach Haarlänge) */}
                       {hairOptions[bookingForm.serviceId]?.length > 0 && (
