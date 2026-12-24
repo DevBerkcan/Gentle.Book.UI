@@ -385,6 +385,11 @@ export const superAdminApi = {
     return data as SystemErrorsResponse;
   },
 
+  async getReadiness() {
+    const { data } = await api.get('/superadmin/system/readiness');
+    return data as ReadinessResponse;
+  },
+
   // ── Email Logs ───────────────────────────────────────────────
   async getEmailLogs(params?: { tenantId?: string; status?: string; emailType?: string; page?: number; pageSize?: number }) {
     const { data } = await api.get('/superadmin/email-logs', { params });
@@ -1031,6 +1036,13 @@ export interface SystemErrorEntry {
   message: string;
   traceId: string;
   tenantId: string | null;
+}
+
+export type ReadinessLevel = 'ok' | 'warning' | 'error';
+
+export interface ReadinessResponse {
+  checkedAt: string;
+  checks: { key: string; label: string; level: ReadinessLevel; detail: string }[];
 }
 
 export interface SystemErrorsResponse {

@@ -89,7 +89,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
     { href: '/superadmin/email-logs', label: 'E-Mail Logs',     icon: Mail },
     { href: '/superadmin/activity',   label: 'Aktivitäten',     icon: Activity },
     { href: '/superadmin/audit-log',  label: 'Audit-Log',       icon: ScrollText },
-    { href: '/superadmin/system-errors', label: 'Systemfehler', icon: Bug },
+    { href: '/superadmin/system-errors', label: 'Systemstatus', icon: Bug },
     { href: '/superadmin/legal-documents', label: 'Rechtstexte', icon: Scale },
     { href: '/superadmin/data-requests', label: 'Datenanfragen', icon: ShieldAlert, badge: pendingDataRequests },
   ];
@@ -216,7 +216,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/superadmin/email-logs': 'E-Mail Logs',
   '/superadmin/activity': 'Aktivitäten',
   '/superadmin/audit-log': 'Audit-Log',
-  '/superadmin/system-errors': 'Systemfehler',
+  '/superadmin/system-errors': 'Systemstatus',
   '/superadmin/legal-documents': 'Rechtstexte',
   '/superadmin/data-requests': 'Datenanfragen',
 };
