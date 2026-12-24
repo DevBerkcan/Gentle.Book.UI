@@ -24,6 +24,7 @@ import {
   Save, Check, Download, Send, CheckCircle2
 } from "lucide-react";
 import moment from "moment";
+import { AdminAddOnPicker } from "@/components/admin/AdminAddOnPicker";
 
 import {
   getBookings, updateBookingStatus, deleteBooking, getServices, createManualBooking,
@@ -138,6 +139,8 @@ export default function AdminBookingsPage() {
     loadServicesForEmployee(employeeId);
   };
 
+  // Kombi-Termin: further services in the same appointment (AdminAddOnPicker).
+  const [manualExtras, setManualExtras] = useState<string[]>([]);
   const [bookingForm, setBookingForm] = useState<{
     serviceId: string;
     bookingDate: string;
@@ -233,7 +236,7 @@ export default function AdminBookingsPage() {
     try {
       setLoadingSlots(true);
       // Pass employeeId to getAvailability
-      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId);
+      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, undefined, manualExtras);
       const available = data.availableSlots?.filter(slot => slot.isAvailable) || [];
       setAvailableSlots(available);
       setSlotsMessage(available.length === 0 ? (data.message ?? null) : null);
@@ -248,7 +251,7 @@ export default function AdminBookingsPage() {
     } finally {
       setLoadingSlots(false);
     }
-  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId]);
+  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualExtras]);
 
   // Deep link "Termin buchen" for a treatment package.
   useEffect(() => {
@@ -373,6 +376,7 @@ export default function AdminBookingsPage() {
   }
 
   const resetManualBookingForm = () => {
+    setManualExtras([]);
     setPackageBooking(null);
     setSuccess(false);
     setCreatedBooking(null);
@@ -449,7 +453,11 @@ export default function AdminBookingsPage() {
       const availabilityCheck = await getAvailability(
         bookingForm.serviceId,
         bookingForm.bookingDate,
-        selectedEmployeeId
+        selectedEmployeeId,
+        undefined,
+        undefined,
+        undefined,
+        manualExtras,
       );
 
       const isSlotAvailable = availabilityCheck.availableSlots?.some(
@@ -469,6 +477,7 @@ export default function AdminBookingsPage() {
         employeeId: selectedEmployeeId || null,
         voucherCode: bookingForm.voucherCode?.trim() || null,
         treatmentPackageId: packageBooking?.id ?? null,
+        extraServiceIds: !packageBooking && manualExtras.length ? manualExtras : undefined,
       };
 
       // THIS IS THE KEY PART - ACTUALLY CALL checkEmailConflict
@@ -1679,6 +1688,16 @@ export default function AdminBookingsPage() {
                         </Popover>
                       )}
                     </div>
+
+                    {!packageBooking && (
+                      <AdminAddOnPicker
+                        serviceId={bookingForm.serviceId}
+                        employeeId={selectedEmployeeId}
+                        value={manualExtras}
+                        onChange={(ids) => { setManualExtras(ids); setBookingForm((f) => ({ ...f, startTime: '' })); }}
+                        disabled={submitting}
+                      />
+                    )}
 
                     {/* Step 3: Date */}
                     <div className="bg-[#F6F5FA] rounded-xl p-4 border border-[#ECEBF2]/20">

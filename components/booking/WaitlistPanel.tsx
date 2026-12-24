@@ -18,6 +18,24 @@ interface WaitlistPanelProps {
   borderRadius: string;
 }
 
+// Flexible waitlist: time windows for "Vormittags / Nachmittags / Abends".
+const DAYTIMES = {
+  any: null,
+  morning: ["00:00", "12:00"],
+  afternoon: ["12:00", "17:00"],
+  evening: ["17:00", "23:59"],
+} as const;
+type Daytime = keyof typeof DAYTIMES;
+const PERIOD_WEEKS = [1, 2, 4] as const;
+// Monday first in the picker; values are 1 << JS getDay() (0 = Sunday), like the API.
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function addDays(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const initialForm = {
   firstName: "",
   lastName: "",
@@ -48,6 +66,10 @@ export function WaitlistPanel({
   const [mode, setMode] = useState<"flexible" | "exact">("flexible");
   const [preferredTime, setPreferredTime] = useState(unavailableSlots[0]?.startTime ?? "");
   const [allowOtherEmployees, setAllowOtherEmployees] = useState(false);
+  const [range, setRange] = useState(false);
+  const [weeks, setWeeks] = useState<(typeof PERIOD_WEEKS)[number]>(2);
+  const [weekdays, setWeekdays] = useState(127); // all days
+  const [daytime, setDaytime] = useState<Daytime>("any");
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -63,7 +85,11 @@ export function WaitlistPanel({
       setError(t.booking.errorInvalidEmail);
       return;
     }
-    if (mode === "exact" && !preferredTime) {
+    if (range && weekdays === 0) {
+      setError(t.booking.waitlistWeekdaysRequired);
+      return;
+    }
+    if (!range && mode === "exact" && !preferredTime) {
       setError(t.booking.waitlistPreferredTimeRequired);
       return;
     }
@@ -80,8 +106,17 @@ export function WaitlistPanel({
         serviceId: service.id,
         employeeId: allowOtherEmployees ? undefined : employee.id,
         preferredDate: date,
-        preferredStartTime: mode === "exact" ? selectedSlot?.startTime : undefined,
-        preferredEndTime: mode === "exact" ? selectedSlot?.endTime : undefined,
+        ...(range
+          ? {
+              preferredDateTo: addDays(date, weeks * 7 - 1),
+              preferredWeekdays: weekdays === 127 ? 0 : weekdays,
+              preferredStartTime: DAYTIMES[daytime]?.[0],
+              preferredEndTime: DAYTIMES[daytime]?.[1],
+            }
+          : {
+              preferredStartTime: mode === "exact" ? selectedSlot?.startTime : undefined,
+              preferredEndTime: mode === "exact" ? selectedSlot?.endTime : undefined,
+            }),
       });
       setDone(true);
     } catch (requestError: unknown) {
@@ -149,6 +184,70 @@ export function WaitlistPanel({
             </p>
           </div>
 
+          <div className="grid grid-cols-2 gap-2 mb-3" data-testid="waitlist-days">
+            {([false, true] as const).map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                onClick={() => setRange(value)}
+                className="border px-3 py-2 text-sm font-medium"
+                style={{
+                  borderRadius,
+                  borderColor: range === value ? primaryColor : "#E5E7EB",
+                  backgroundColor: range === value ? `${primaryColor}15` : "transparent",
+                  color: isDark ? "white" : "#374151",
+                }}
+              >
+                {value ? t.booking.waitlistOtherDays : t.booking.waitlistOnlyThisDay}
+              </button>
+            ))}
+          </div>
+
+          {range && (
+            <div className={`mb-4 space-y-3 text-xs font-medium ${isDark ? "text-white/70" : "text-gray-600"}`}>
+              <div>
+                <p className="mb-1">
+                  {t.booking.waitlistPeriod}{" "}
+                  <span className="font-normal opacity-80">
+                    ({t.booking.waitlistUntil}{" "}
+                    {new Date(`${addDays(date, weeks * 7 - 1)}T00:00:00`).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { day: "2-digit", month: "2-digit" })})
+                  </span>
+                </p>
+                <div className="flex gap-2">
+                  {PERIOD_WEEKS.map((w) => (
+                    <Chip key={w} active={weeks === w} onClick={() => setWeeks(w)} primaryColor={primaryColor} isDark={isDark}>
+                      {w === 1 ? t.booking.waitlistPeriodWeek : t.booking.waitlistPeriodWeeks.replace("{n}", String(w))}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1">{t.booking.waitlistWeekdays}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEKDAY_ORDER.map((day) => {
+                    const bit = 1 << day;
+                    return (
+                      <Chip key={day} active={(weekdays & bit) !== 0} onClick={() => setWeekdays((m) => m ^ bit)} primaryColor={primaryColor} isDark={isDark}>
+                        {t.booking.waitlistWeekdayShort[day]}
+                      </Chip>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1">{t.booking.waitlistDaytime}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.keys(DAYTIMES) as Daytime[]).map((key) => (
+                    <Chip key={key} active={daytime === key} onClick={() => setDaytime(key)} primaryColor={primaryColor} isDark={isDark}>
+                      {{ any: t.booking.waitlistDaytimeAny, morning: t.booking.waitlistDaytimeMorning, afternoon: t.booking.waitlistDaytimeAfternoon, evening: t.booking.waitlistDaytimeEvening }[key]}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!range && (
           <div className="grid grid-cols-2 gap-2 mb-4">
             <button
               type="button"
@@ -178,8 +277,9 @@ export function WaitlistPanel({
               {t.booking.waitlistExactTime}
             </button>
           </div>
+          )}
 
-          {mode === "exact" && (
+          {!range && mode === "exact" && (
             <label className={`block text-xs font-medium mb-4 ${isDark ? "text-white/70" : "text-gray-600"}`}>
               {t.booking.waitlistPreferredTime}
               <select
@@ -261,5 +361,25 @@ export function WaitlistPanel({
         </>
       )}
     </section>
+  );
+}
+
+function Chip({ active, onClick, primaryColor, isDark, children }: {
+  active: boolean; onClick: () => void; primaryColor: string; isDark: boolean; children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className="rounded-full border px-3 py-1 text-xs font-medium"
+      style={{
+        borderColor: active ? primaryColor : isDark ? "rgba(255,255,255,0.2)" : "#E5E7EB",
+        backgroundColor: active ? `${primaryColor}15` : "transparent",
+        color: isDark ? "white" : "#374151",
+      }}
+    >
+      {children}
+    </button>
   );
 }

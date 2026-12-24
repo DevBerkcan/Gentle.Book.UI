@@ -438,6 +438,22 @@ export interface BookingListItem {
   policyAcceptedAt?: string | null;
   /** Wallet-Check-in: customer arrived at the studio. */
   checkedInAt?: string | null;
+  /** Who does the appointment. */
+  employeeId?: string | null;
+}
+
+export interface MoveBookingRequest {
+  date: string;
+  startTime: string;
+  employeeId?: string | null;
+  notifyCustomer: boolean;
+  force?: boolean;
+}
+
+/** Drag & drop in the calendar: another time, day and/or person (409 + canOverride when the slot isn't free). */
+export async function moveBooking(bookingId: string, data: MoveBookingRequest): Promise<{ bookingDate: string; startTime: string; endTime: string }> {
+  const response = await api.post(`/admin/bookings/${bookingId}/move`, data);
+  return response.data;
 }
 
 export interface PagedResponse<T> {
@@ -525,6 +541,29 @@ export interface CreateManualBookingDto {
   hairLength?: string | null;
   /** Beauty: book although the service's minimum interval isn't met (admins only). */
   overrideMinInterval?: boolean;
+  /** Kombi-Termin: further plain services right afterwards with the same person (max 3). */
+  extraServiceIds?: string[];
+}
+
+export interface AdminAddOn {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  price: number;
+  currency: string;
+  /** People who offer this extra — the calendar only lists extras the chosen person also does. */
+  employeeIds: string[];
+}
+
+/** Kombi-Termin: services that can be added to a calendar booking of `serviceId`. */
+export async function getServiceAddOns(serviceId: string): Promise<{ maxExtras: number; services: AdminAddOn[] }> {
+  try {
+    const response = await api.get(`/admin/services/${serviceId}/add-ons`);
+    return { maxExtras: response.data?.maxExtras ?? 0, services: response.data?.services ?? [] };
+  } catch {
+    return { maxExtras: 0, services: [] };
+  }
 }
 
 export interface ManualBookingResponse {

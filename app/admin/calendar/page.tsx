@@ -8,6 +8,9 @@ import { hairLengthApi, type HairLengthOption } from "@/lib/api/hairLength";
 import { ColorRecordPanel } from "@/components/admin/color/ColorRecordPanel";
 import { BookingPackagePanel } from "@/components/admin/bookings/BookingPackagePanel";
 import { Calendar, momentLocalizer, Views } from "react-big-calendar";
+import withDragAndDrop, { type EventInteractionArgs } from "react-big-calendar/lib/addons/dragAndDrop";
+import "react-big-calendar/lib/addons/dragAndDrop/styles.css";
+import { AdminAddOnPicker } from "@/components/admin/AdminAddOnPicker";
 import moment from "moment";
 import "moment/locale/de";
 import "react-big-calendar/lib/css/react-big-calendar.css";
@@ -27,7 +30,7 @@ import { Switch } from "@nextui-org/switch";
 import { CalendarRange, X, CalendarArrowDown } from "lucide-react";
 import { CalendarFeedPanel } from "@/components/admin/CalendarFeedPanel";
 
-import { adminApi, BookingListItem, Service, CreateManualBookingDto, ManualBookingResponse } from "@/lib/api/admin";
+import { adminApi, BookingListItem, Service, CreateManualBookingDto, ManualBookingResponse, moveBooking } from "@/lib/api/admin";
 import { bookingApi, TimeSlot, Employee, getAvailability } from "@/lib/api/booking";
 import { blockedTimeSlotsApi, BlockedTimeSlot, CreateBlockedTimeSlotDto, CreateBlockedDateRangeDto } from "@/lib/api/blockedTimeSlots";
 import { isStatusTransitionAllowed } from "@/lib/utils/bookingStatusTransitions";
@@ -48,6 +51,18 @@ interface BlockedEvent {
   resource: BlockedTimeSlot; type: 'blocked';
 }
 type CalendarEvent = BookingEvent | BlockedEvent;
+
+// Drag & drop: bookings can be moved to another time/day; the duration stays (no resizing).
+const DnDCalendar = withDragAndDrop<CalendarEvent>(Calendar);
+const isMovable = (e: CalendarEvent) =>
+  e.type === 'booking' && (e.status === 'Pending' || e.status === 'Confirmed') && e.start > new Date();
+
+interface PendingMove {
+  event: BookingEvent;
+  start: Date;
+  employeeId: string;
+  notify: boolean;
+}
 
 const statusColors = {
   Confirmed: "#10b981", Pending: "#f59e0b", Completed: "#3b82f6",
@@ -78,6 +93,8 @@ export default function AdminCalendarPage() {
   // Friseur: services priced by hair length need the length for duration (slots) and price.
   const [hairOptions, setHairOptions] = useState<Record<string, HairLengthOption[]>>({});
   const [manualHairLength, setManualHairLength] = useState("");
+  // Kombi-Termin: further services in the same appointment (AdminAddOnPicker).
+  const [manualExtras, setManualExtras] = useState<string[]>([]);
   useEffect(() => {
     hairLengthApi.getOptions().then((d) => setHairOptions(d.enabled ? d.services : {})).catch(() => {});
   }, []);
@@ -268,7 +285,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     try {
       setLoadingSlots(true);
       // Pass employeeId to getAvailability
-      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, manualHairLength || undefined);
+      const data = await getAvailability(bookingForm.serviceId, bookingForm.bookingDate, selectedEmployeeId, undefined, undefined, manualHairLength || undefined, manualExtras);
       const available = data.availableSlots?.filter(slot => slot.isAvailable) || [];
       setAvailableSlots(available);
       setSlotsMessage(available.length === 0 ? (data.message ?? null) : null);
@@ -283,7 +300,7 @@ const loadServicesForEmployee = useCallback(async (employeeId: string) => {
     } finally {
       setLoadingSlots(false);
     }
-  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualHairLength]);
+  }, [bookingForm.bookingDate, bookingForm.serviceId, bookingForm.startTime, selectedEmployeeId, manualHairLength, manualExtras]);
 
   useEffect(() => { void loadServices(); }, [loadServices]);
 
@@ -319,6 +336,7 @@ const resetManualBookingForm = () => {
   setSelectedSlot(null);
   setError(null);
   setEmployeeServices([]); // Add this line
+  setManualExtras([]);
   if (employees.length > 0) setSelectedEmployeeId(employees[0].id);
   setBookingForm({
     serviceId: '',
@@ -357,6 +375,7 @@ const handleCreateManualBooking = async () => {
       undefined,
       undefined,
       manualHairLength || undefined,
+      manualExtras,
     );
     const isSlotAvailable = availabilityCheck.availableSlots?.some(
       (slot: { startTime: string; isAvailable: any; }) => slot.startTime === bookingForm.startTime && slot.isAvailable
@@ -374,6 +393,7 @@ const handleCreateManualBooking = async () => {
       customerNotes: bookingForm.customerNotes?.trim() || null,
       employeeId: selectedEmployeeId || null,
       hairLength: manualHairLength || null,
+      extraServiceIds: manualExtras.length ? manualExtras : undefined,
     };
 
     let booking;
@@ -474,6 +494,59 @@ const handleCreateManualBooking = async () => {
   const filteredEvents = filterStatus === "all" ? events
     : filterStatus === "blocked" ? events.filter(e => e.type === 'blocked')
       : events.filter(e => e.type === 'booking' && e.status === filterStatus);
+
+  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
+  const [moving, setMoving] = useState(false);
+
+  const handleEventDrop = ({ event, start, isAllDay }: EventInteractionArgs<CalendarEvent>) => {
+    if (!isMovable(event) || event.type !== 'booking') return;
+    let target = new Date(start);
+    // Month view (or the all-day row) only picks the day — keep the appointment's time.
+    if (view === Views.MONTH || isAllDay) {
+      target = moment(target).set({ hour: event.start.getHours(), minute: event.start.getMinutes(), second: 0 }).toDate();
+    }
+    if (target.getTime() === event.start.getTime()) return;
+    setPendingMove({
+      event,
+      start: target,
+      employeeId: event.resource.employeeId ?? '',
+      notify: !!event.resource.customerEmail,
+    });
+  };
+
+  const submitMove = async (force = false) => {
+    if (!pendingMove) return;
+    const { event, start, employeeId, notify } = pendingMove;
+    setMoving(true);
+    try {
+      await moveBooking(event.resource.id, {
+        date: moment(start).format('YYYY-MM-DD'),
+        startTime: moment(start).format('HH:mm'),
+        employeeId: employeeId || null,
+        notifyCustomer: notify,
+        force,
+      });
+      toast.success(notify ? 'Termin verschoben – die Kundin bekommt eine E-Mail.' : 'Termin verschoben.');
+      setPendingMove(null);
+      await loadEvents();
+    } catch (err: any) {
+      const data = err?.response?.data;
+      if (!force && err?.response?.status === 409 && data?.code === 'slot_unavailable' && data?.canOverride) {
+        setMoving(false);
+        const ok = await confirmDialog({
+          title: 'Zeit ist nicht frei',
+          message: `${data.message}\n\nTrotzdem dorthin verschieben?`,
+          confirmLabel: 'Trotzdem verschieben',
+          variant: 'warning',
+        });
+        if (ok) await submitMove(true);
+        return;
+      }
+      toast.error(data?.message ?? 'Der Termin konnte nicht verschoben werden.');
+    } finally {
+      setMoving(false);
+    }
+  };
 
   const handleSelectEvent = (event: CalendarEvent) => {
     setSelectedEvent(event);
@@ -598,15 +671,18 @@ const handleCreateManualBooking = async () => {
         <Card className="overflow-hidden border border-[#ECEBF2]/60 shadow-lg lg:min-h-0 lg:flex-1">
           <CardBody className="h-full p-0">
             <div className="h-[620px] lg:h-full">
-              <Calendar
+              <DnDCalendar
                 className="gentle-calendar"
                 localizer={localizer}
                 events={filteredEvents}
+                draggableAccessor={isMovable}
+                resizable={false}
+                onEventDrop={handleEventDrop}
                 startAccessor="start"
                 endAccessor="end"
                 style={{ height: "100%" }}
                 eventPropGetter={eventStyleGetter}
-                onSelectEvent={handleSelectEvent}
+                onSelectEvent={(e) => handleSelectEvent(e as CalendarEvent)}
                 onSelectSlot={handleSelectSlot}
                 selectable
                 views={[Views.MONTH, Views.WEEK, Views.DAY, Views.AGENDA]}
@@ -1185,6 +1261,14 @@ const handleCreateManualBooking = async () => {
   )}
 </div>
 
+                      <AdminAddOnPicker
+                        serviceId={bookingForm.serviceId}
+                        employeeId={selectedEmployeeId}
+                        value={manualExtras}
+                        onChange={(ids) => { setManualExtras(ids); setBookingForm((f) => ({ ...f, startTime: '' })); }}
+                        disabled={submitting}
+                      />
+
                       {/* Friseur: Haarlänge (nur bei Leistungen mit Preis nach Haarlänge) */}
                       {hairOptions[bookingForm.serviceId]?.length > 0 && (
                         <div>
@@ -1346,6 +1430,49 @@ const handleCreateManualBooking = async () => {
         </Modal>
       </div>
       {confirmDialogNode}
+      <Modal isOpen={!!pendingMove} onClose={() => !moving && setPendingMove(null)} size="md" classNames={modalClassNames}>
+        <ModalContent>
+          {pendingMove && (
+            <>
+              <ModalHeader className="flex items-center gap-2"><Clock size={18} className="text-[#6355E4]" /> Termin verschieben</ModalHeader>
+              <ModalBody>
+                <p className="text-sm font-medium text-[#1E1E1E]">{pendingMove.event.resource.customerName} · {pendingMove.event.resource.serviceName}</p>
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="move-summary">
+                  <span className="text-gb-textSecondary">Bisher</span>
+                  <span className="line-through text-gb-textSecondary">{moment(pendingMove.event.start).format('dd, DD.MM.YYYY · HH:mm')} Uhr</span>
+                  <span className="text-gb-textSecondary">Neu</span>
+                  <span className="font-semibold text-[#1E1E1E]">{moment(pendingMove.start).format('dd, DD.MM.YYYY · HH:mm')} Uhr</span>
+                </div>
+                {!isEmployee && employees.length > 1 && (
+                  <Select
+                    label="Person"
+                    size="sm"
+                    selectedKeys={pendingMove.employeeId ? [pendingMove.employeeId] : []}
+                    onChange={(e) => setPendingMove((m) => m && { ...m, employeeId: e.target.value })}
+                    classNames={{ trigger: "bg-white border border-[#ECEBF2]/30" }}
+                  >
+                    {employees.map((emp) => <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>)}
+                  </Select>
+                )}
+                {pendingMove.event.resource.customerEmail ? (
+                  <label className="flex items-start gap-2.5 cursor-pointer text-sm">
+                    <input type="checkbox" checked={pendingMove.notify}
+                      onChange={(e) => setPendingMove((m) => m && { ...m, notify: e.target.checked })}
+                      className="mt-0.5 h-4 w-4 accent-[#6355E4]" />
+                    <span>Kundin per E-Mail über die neue Zeit informieren</span>
+                  </label>
+                ) : (
+                  <p className="text-xs text-gb-textSecondary">Keine E-Mail-Adresse hinterlegt – bitte die Kundin selbst informieren.</p>
+                )}
+              </ModalBody>
+              <ModalFooter>
+                <Button variant="light" onPress={() => setPendingMove(null)} isDisabled={moving}>Abbrechen</Button>
+                <Button className="bg-[#6355E4] text-white" onPress={() => submitMove(false)} isLoading={moving}>Verschieben</Button>
+              </ModalFooter>
+            </>
+          )}
+        </ModalContent>
+      </Modal>
       <Modal isOpen={isFeedModalOpen} onClose={() => setIsFeedModalOpen(false)} size="lg" scrollBehavior="inside">
         <ModalContent>
           <ModalHeader className="flex items-center gap-2"><CalendarArrowDown size={18} className="text-[#6355E4]" /> Kalender-Abo</ModalHeader>
