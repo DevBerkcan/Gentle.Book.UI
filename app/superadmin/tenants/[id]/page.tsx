@@ -235,6 +235,18 @@ export default function TenantDetailPage() {
     }
   };
 
+  const [twoFactorMessage, setTwoFactorMessage] = useState('');
+  const handleResetTwoFactor = async (user: { id: string; email: string }) => {
+    if (!window.confirm(`Zwei-Faktor-Anmeldung für ${user.email} ausschalten? Nur tun, wenn die Person sich eindeutig ausgewiesen hat (z. B. Rückruf unter der bekannten Nummer).`)) return;
+    try {
+      const r = await superAdminApi.resetUserTwoFactor(id, user.id);
+      setTwoFactorMessage(r.message);
+      setTenant(await superAdminApi.getTenant(id));
+    } catch (err: any) {
+      setTwoFactorMessage(err?.response?.data?.message ?? 'Zurücksetzen fehlgeschlagen.');
+    }
+  };
+
   const handleResendWelcome = async () => {
     setResendingWelcome(true);
     setResendError('');
@@ -878,16 +890,32 @@ export default function TenantDetailPage() {
                       <p className="text-sm font-medium text-gray-900">{u.firstName} {u.lastName}</p>
                       <p className="text-xs text-gray-400">{u.email}</p>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                      u.role === 'TenantAdmin'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {u.role === 'TenantAdmin' ? 'Admin' : u.role}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {u.twoFactorEnabled && (
+                        <>
+                          <span className="text-xs px-2 py-1 rounded-full font-medium bg-green-100 text-green-700" data-testid="user-2fa-badge">2FA an</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleResetTwoFactor(u)}
+                            className="text-xs px-2 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-white"
+                            data-testid="user-2fa-reset"
+                          >
+                            Zwei-Faktor zurücksetzen
+                          </button>
+                        </>
+                      )}
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                        u.role === 'TenantAdmin'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        {u.role === 'TenantAdmin' ? 'Admin' : u.role}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
+              {twoFactorMessage && <p className="mt-3 text-sm text-gray-700" role="status">{twoFactorMessage}</p>}
             </div>
           )}
 
