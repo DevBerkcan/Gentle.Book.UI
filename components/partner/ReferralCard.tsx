@@ -3,8 +3,9 @@
 // The partner's personal sign-up link (gentlebook.de/register?partner=CODE) with copy, share and a
 // QR code for print. Studios that request their trial through it are assigned to the partner.
 import { useState } from 'react';
+import Link from 'next/link';
 import QRCodeSVG from 'react-qr-code';
-import { Check, Copy, Download, Link2, Share2 } from 'lucide-react';
+import { Check, Copy, Download, FileImage, Link2, Share2 } from 'lucide-react';
 
 const QR_ID = 'partner-referral-qr';
 
@@ -88,6 +89,10 @@ export default function ReferralCard({ url, code }: { url: string; code: string 
                 <Share2 size={15} /> Teilen
               </button>
             )}
+            <Link href="/partner/flyer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#6355E4]/10 px-3 py-2 text-sm font-medium text-[#6355E4] hover:bg-[#6355E4]/15">
+              <FileImage size={15} /> Flyer mit QR-Code
+            </Link>
             <button type="button" onClick={downloadPng}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
               <Download size={15} /> QR-Code (PNG)
