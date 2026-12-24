@@ -123,6 +123,10 @@ interface TenantSettings {
   cancellationFeePercent: number;
   allowCustomerReschedule: boolean;
   allowMultiServiceBooking?: boolean;
+  /** Einstellbare Erinnerungen: hours before; second reminder (0/null = none); own note. */
+  reminderHoursBefore?: number;
+  secondReminderHoursBefore?: number | null;
+  reminderNote?: string | null;
   logoUrl?: string;
   legalCompanyName?: string;
   billingStreet?: string;
@@ -219,6 +223,9 @@ export default function AdminSettingsPage() {
     cancellationFeePercent: 0,
     allowCustomerReschedule: true,
     allowMultiServiceBooking: true,
+    reminderHoursBefore: 24,
+    secondReminderHoursBefore: null,
+    reminderNote: null,
     logoUrl: '',
     legalCompanyName: '',
     billingStreet: '',
@@ -1124,6 +1131,44 @@ export default function AdminSettingsPage() {
                   <span className="block text-xs text-gb-textSecondary">{t.admin.settingsPage.allowMultiServiceDesc}</span>
                 </span>
               </label>
+            </div>
+
+            {/* Einstellbare Erinnerungen */}
+            <div className="mt-1 p-4 bg-[#F6F5FA] rounded-xl border border-[#ECEBF2]" data-testid="reminder-settings">
+              <p className="text-xs font-semibold text-[#14162B] mb-3">{t.admin.settingsPage.remindersTitle}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label={t.admin.settingsPage.reminderFirstLabel} description={t.admin.settingsPage.reminderFirstDesc}>
+                  <select value={settings.reminderHoursBefore ?? 24}
+                    onChange={(e) => {
+                      const hours = parseInt(e.target.value);
+                      set('reminderHoursBefore', hours);
+                      if ((settings.secondReminderHoursBefore ?? 0) >= hours) set('secondReminderHoursBefore', 0);
+                    }}
+                    className={inputCls}>
+                    {[2, 6, 12, 24, 48, 72].map((h) => (
+                      <option key={h} value={h}>{t.admin.settingsPage.reminderHoursOption.replace('{h}', String(h))}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.admin.settingsPage.reminderSecondLabel} description={t.admin.settingsPage.reminderSecondDesc}>
+                  <select value={settings.secondReminderHoursBefore ?? 0}
+                    onChange={(e) => set('secondReminderHoursBefore', parseInt(e.target.value))}
+                    className={inputCls}>
+                    <option value={0}>{t.admin.settingsPage.reminderSecondNone}</option>
+                    {[1, 2, 3, 6].filter((h) => h < (settings.reminderHoursBefore ?? 24)).map((h) => (
+                      <option key={h} value={h}>{h === 1 ? t.admin.settingsPage.reminderOneHour : t.admin.settingsPage.reminderHoursOption.replace('{h}', String(h))}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <div className="mt-3">
+                <Field label={t.admin.settingsPage.reminderNoteLabel} description={t.admin.settingsPage.reminderNoteDesc}>
+                  <textarea rows={3} maxLength={500} value={settings.reminderNote ?? ''}
+                    onChange={(e) => set('reminderNote', e.target.value)}
+                    placeholder={t.admin.settingsPage.reminderNotePlaceholder}
+                    className={`${inputCls} resize-none`} />
+                </Field>
+              </div>
             </div>
           </SectionCard>
 
