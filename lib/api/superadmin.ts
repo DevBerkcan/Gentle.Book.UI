@@ -1025,8 +1025,62 @@ export async function superAdminLogin(email: string, password: string) {
     throw new Error(err.message ?? 'Login failed');
   }
 
-  return res.json() as Promise<{ token: string; user: { id: string; email: string; firstName: string; lastName: string; role: string } }>;
+  return res.json() as Promise<SuperAdminLoginResult>;
 }
+
+export interface SuperAdminSessionUser {
+  id: string; email: string; firstName: string; lastName: string; role: string; twoFactorEnabled?: boolean;
+}
+
+/** Either the session (no two-factor) or the challenge for the code step. */
+export type SuperAdminLoginResult =
+  | { token: string; user: SuperAdminSessionUser; usedRecoveryCode?: boolean; recoveryCodesLeft?: number | null; twoFactorRequired?: undefined }
+  | { twoFactorRequired: true; challengeToken: string; token?: undefined };
+
+// Second login step: code from the authenticator app or a recovery code.
+export async function superAdminLoginTwoFactor(challengeToken: string, code: string) {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) throw new Error('NEXT_PUBLIC_API_URL is not configured');
+
+  const res = await fetch(`${apiUrl}/auth/superadmin/login/2fa`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeToken, code }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const e = new Error(err.message ?? 'Anmeldung fehlgeschlagen') as Error & { expired?: boolean };
+    e.expired = !!err.expired;
+    throw e;
+  }
+
+  return res.json() as Promise<{ token: string; user: SuperAdminSessionUser; usedRecoveryCode: boolean; recoveryCodesLeft: number | null }>;
+}
+
+// ── Two-factor management (Superadmin → Sicherheit) ───────────
+export const superAdminTwoFactorApi = {
+  async status() {
+    const { data } = await api.get('/superadmin/2fa');
+    return data as { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number };
+  },
+  async setup() {
+    const { data } = await api.post('/superadmin/2fa/setup', {});
+    return data as { secret: string; otpauthUri: string };
+  },
+  async enable(code: string) {
+    const { data } = await api.post('/superadmin/2fa/enable', { code });
+    return data as { enabled: true; recoveryCodes: string[] };
+  },
+  async disable(password: string, code: string) {
+    const { data } = await api.post('/superadmin/2fa/disable', { password, code });
+    return data as { enabled: false };
+  },
+  async renewRecoveryCodes(code: string) {
+    const { data } = await api.post('/superadmin/2fa/recovery-codes', { code });
+    return data as { recoveryCodes: string[] };
+  },
+};
 
 export interface PriceCalculatorInfo {
   url: string | null;
