@@ -120,6 +120,17 @@ export interface SalesPartnerStudio {
   interval: string | null;
 }
 
+export interface SalesLead {
+  id: string; salesPartnerId: string; salesPartnerName: string | null;
+  studioName: string; city: string; industry: string | null; contactName: string | null;
+  email: string | null; phone: string | null; note: string | null;
+  status: 'Pending' | 'Approved' | 'Expired' | 'Rejected' | 'Converted';
+  createdAt: string; reviewedAt: string | null; reviewNote: string | null; protectedUntil: string | null;
+  tenantId: string | null; tenantName: string | null; convertedAt: string | null;
+  /** Only for leads waiting for review: other partners' leads or existing studios that match. */
+  conflicts: string[];
+}
+
 export interface SalesPartner {
   id: string;
   name: string;
@@ -639,6 +650,32 @@ export const superAdminApi = {
   async resendInvoice(id: string) {
     const { data } = await api.post(`/superadmin/invoices/${id}/resend`);
     return data as { message: string };
+  },
+
+  // ── Leads der Vertriebspartner ───────────────────────────────
+  async getSalesLeads(status?: string) {
+    const { data } = await api.get('/superadmin/sales-leads', { params: status ? { status } : {} });
+    return data as { protectionDays: number; leads: SalesLead[] };
+  },
+  async getPendingSalesLeadCount() {
+    const { data } = await api.get('/superadmin/sales-leads/pending-count');
+    return (data as { count: number }).count;
+  },
+  async approveSalesLead(id: string, force = false) {
+    const { data } = await api.post(`/superadmin/sales-leads/${id}/approve`, { force });
+    return data as { id: string; status: string; protectedUntil: string };
+  },
+  async rejectSalesLead(id: string, note: string) {
+    const { data } = await api.post(`/superadmin/sales-leads/${id}/reject`, { note });
+    return data as { id: string; status: string };
+  },
+  async convertSalesLead(id: string, tenantId: string) {
+    const { data } = await api.post(`/superadmin/sales-leads/${id}/convert`, { tenantId });
+    return data as { id: string; status: string };
+  },
+  async searchTenantsForLead(q: string) {
+    const { data } = await api.get('/superadmin/sales-leads/tenant-search', { params: { q } });
+    return data as { id: string; name: string; slug: string; salesPartnerName: string | null; plan: string | null }[];
   },
 
   // ── Vertriebspartner & Provision ─────────────────────────────
