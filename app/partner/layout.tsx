@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutGrid, MessageCircle, Wallet, LogOut } from 'lucide-react';
+import { LayoutGrid, MessageCircle, Target, Wallet, LogOut } from 'lucide-react';
 import { partnerSession, PartnerUser } from '@/lib/api/partner';
 
 const AUTH_PAGES = ['/partner/login', '/partner/passwort'];
@@ -33,6 +33,7 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
 
   const nav = [
     { href: '/partner', label: 'Produkte', icon: LayoutGrid, active: pathname === '/partner' || pathname.startsWith('/partner/produkte') },
+    { href: '/partner/leads', label: 'Leads', icon: Target, active: pathname.startsWith('/partner/leads') },
     { href: '/partner/nachfassen', label: 'Nachfassen', icon: MessageCircle, active: pathname.startsWith('/partner/nachfassen') },
     { href: '/partner/abrechnung', label: 'Abrechnung', icon: Wallet, active: pathname.startsWith('/partner/abrechnung') },
   ];

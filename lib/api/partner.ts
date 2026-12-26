@@ -16,6 +16,18 @@ export interface PartnerMe extends PartnerUser {
   referralUrl: string | null;
 }
 
+export type PartnerLeadStatus = 'Pending' | 'Approved' | 'Expired' | 'Rejected' | 'Converted';
+export interface PartnerLead {
+  id: string; studioName: string; city: string; industry: string | null; contactName: string | null;
+  email: string | null; phone: string | null; note: string | null; status: PartnerLeadStatus;
+  createdAt: string; protectedUntil: string | null; convertedAt: string | null;
+  /** Only for rejected leads: the reason from GentleBook. */
+  reviewNote: string | null;
+}
+export interface PartnerLeadInput {
+  studioName: string; city: string; industry?: string; contactName?: string; email?: string; phone?: string; note?: string;
+}
+
 export const partnerSession = {
   getToken: () => (typeof window === 'undefined' ? null : window.localStorage.getItem(TOKEN_KEY)),
   getUser: (): PartnerUser | null => {
@@ -164,6 +176,17 @@ export const partnerApi = {
   async statementMonth(month: string) {
     const { data } = await client.get(`/partner/statement/${month}`);
     return data as PartnerStatementLine[];
+  },
+  async leads() {
+    const { data } = await client.get('/partner/leads');
+    return data as { protectionDays: number; industries: string[]; leads: PartnerLead[] };
+  },
+  async createLead(payload: PartnerLeadInput) {
+    const { data } = await client.post('/partner/leads', payload);
+    return data as PartnerLead;
+  },
+  async deleteLead(id: string) {
+    await client.delete(`/partner/leads/${id}`);
   },
   async customers() {
     const { data } = await client.get('/partner/customers');

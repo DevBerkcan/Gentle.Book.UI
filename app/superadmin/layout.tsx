@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Globe, Handshake, ShieldCheck, LayoutGrid, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, LogOut, Mail, Activity, Bell, FileText, Euro, AlertTriangle, ScrollText, TrendingUp, Sparkles, Scale, ShieldAlert, Bug, Globe, Handshake, ShieldCheck, LayoutGrid, Target, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { superAdminApi } from '@/lib/api/superadmin';
 import { getSuperAdminToken, getSuperAdminUser, removeSuperAdminToken, removeSuperAdminUser } from '@/lib/auth/storage';
 import { GentleBookMark } from '@/components/admin/GentleBookLogo';
@@ -52,6 +52,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
   const [pendingRequests, setPendingRequests] = useState(0);
   const [atRiskCount, setAtRiskCount] = useState(0);
   const [pendingDataRequests, setPendingDataRequests] = useState(0);
+  const [pendingLeads, setPendingLeads] = useState(0);
 
   useEffect(() => {
     const refresh = () => {
@@ -60,6 +61,9 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
         .catch(() => {});
       superAdminApi.getAtRiskSubscriptions()
         .then(r => setAtRiskCount(r.totalAtRisk))
+        .catch(() => {});
+      superAdminApi.getPendingSalesLeadCount()
+        .then(setPendingLeads)
         .catch(() => {});
       superAdminApi.getDataRequests('Pending')
         .then(r => setPendingDataRequests(r.length))
@@ -83,6 +87,7 @@ function SuperAdminNav({ logout, collapsed, onToggleCollapsed }: { logout: () =>
     { href: '/superadmin/requests',   label: 'Abo-Anfragen',    icon: Bell, badge: pendingRequests },
     { href: '/superadmin/invoices',   label: 'Rechnungen',      icon: FileText },
     { href: '/superadmin/sales-partners', label: 'Vertriebspartner', icon: Handshake },
+    { href: '/superadmin/sales-leads', label: 'Leads (Vertrieb)', icon: Target, badge: pendingLeads },
     { href: '/superadmin/partner-products', label: 'Partner-Produkte', icon: LayoutGrid },
     { href: '/superadmin/pricing',    label: 'Preise',          icon: Euro },
     { href: '/superadmin/at-risk',    label: 'Gefährdete Kunden', icon: AlertTriangle, badge: atRiskCount },
@@ -211,6 +216,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/superadmin/requests': 'Abo-Anfragen',
   '/superadmin/invoices': 'Rechnungen',
   '/superadmin/sales-partners': 'Vertriebspartner',
+  '/superadmin/sales-leads': 'Leads (Vertrieb)',
   '/superadmin/partner-products': 'Partner-Produkte',
   '/superadmin/pricing': 'Preise',
   '/superadmin/at-risk': 'Gefährdete Kunden',
